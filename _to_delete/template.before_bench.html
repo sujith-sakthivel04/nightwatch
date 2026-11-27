@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NightWatch: should I trust this checkout fix?</title>
+<meta name="description" content="NightWatch replays a proposed fix against the same traffic as the broken release and checks every basket's charge against an independent price calculator.">
+<style>
+:root{
+  --desk:#dde3e8; --desk-2:#cfd7de; --ink:#1c2733; --ink-2:#4a5866; --rule:#b7c1ca;
+  --paper:#fbfaf5; --paper-ink:#1c2733; --paper-2:#5b6672; --paper-rule:#c9c6b8;
+  --refused:#a4262c; --verified:#1b6b58; --warn:#8a5a00; --link:#23406b; --focus:#0b57d0;
+  --mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,"Liberation Mono",monospace;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--desk:#0f1a24;--desk-2:#16232f;--ink:#e6ecf1;--ink-2:#a9b6c2;--rule:#2b3b49;--link:#9dc0f5;--refused:#ff8a8f;--verified:#6fd3b6;--warn:#f0c36a}
+}
+:root[data-theme="dark"]{--desk:#0f1a24;--desk-2:#16232f;--ink:#e6ecf1;--ink-2:#a9b6c2;--rule:#2b3b49;--link:#9dc0f5;--refused:#ff8a8f;--verified:#6fd3b6;--warn:#f0c36a}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--desk);color:var(--ink);font:1rem/1.55 var(--sans)}
+a{color:var(--link)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--rule)}
+.brand{font:600 1rem var(--sans);letter-spacing:.01em}
+button.theme{font:inherit;background:transparent;color:var(--ink);border:1px solid var(--rule);border-radius:6px;padding:6px 12px;cursor:pointer;min-height:36px}
+button.theme:hover{background:var(--desk-2)}
+h1{font:600 clamp(1.9rem,4.6vw,3rem)/1.12 var(--serif);margin:40px 0 14px;max-width:20ch;letter-spacing:-.01em}
+.lede{max-width:62ch;color:var(--ink-2);font-size:1.075rem;margin:0 0 8px}
+.honest{margin:18px 0 0;padding:10px 14px;border-left:4px solid var(--warn);background:var(--desk-2);max-width:78ch;font-size:.925rem}
+h2{font:600 1.5rem/1.2 var(--serif);margin:56px 0 6px}
+.sub{color:var(--ink-2);margin:0 0 22px;max-width:66ch}
+
+/* the two receipts */
+.receipts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px;margin-top:30px}
+.receipt{position:relative;background:var(--paper);color:var(--paper-ink);padding:26px 24px 30px;font:.875rem/1.5 var(--mono);
+  box-shadow:0 1px 0 rgba(0,0,0,.08),0 18px 34px -18px rgba(0,0,0,.45);
+  --tooth:10px;
+  -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/calc(var(--tooth)*2) 100% repeat-x;
+          mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/calc(var(--tooth)*2) 100% repeat-x;
+  padding-bottom:calc(30px + var(--tooth))}
+.receipt h3{font:600 .8rem var(--mono);margin:0;letter-spacing:.06em;text-transform:none;color:var(--paper-2)}
+.receipt .cand{font:600 1.25rem/1.25 var(--serif);margin:6px 0 2px;color:var(--paper-ink)}
+.receipt .what{margin:0 0 14px;color:var(--paper-2);font:.85rem/1.45 var(--sans)}
+.verdict{display:flex;align-items:center;gap:12px;margin:10px 0 6px}
+.stamp{display:inline-block;font:700 1.45rem/1 var(--mono);letter-spacing:.08em;padding:7px 12px 6px;border:3px solid currentColor;border-radius:4px;transform:rotate(-2.2deg)}
+.stamp.refused{color:#a4262c}.stamp.verified{color:#1b6b58}
+.stamp .glyph{margin-right:.4em}
+.why{margin:6px 0 16px;font:1rem/1.45 var(--sans);color:var(--paper-ink)}
+.rule{border:0;border-top:1px dashed var(--paper-rule);margin:14px 0}
+.rows{display:grid;grid-template-columns:1fr auto;gap:3px 14px;margin:0}
+.rows dt{color:var(--paper-2)}
+.rows dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.rows .bad{color:#a4262c;font-weight:700}.rows .good{color:#1b6b58;font-weight:700}
+.basket{margin:12px 0 0;padding:10px 12px;border:2px solid #a4262c;background:#fff3f1;border-radius:3px}
+.basket .t{font:700 .8rem var(--mono);color:#a4262c;margin:0 0 6px}
+.basket .rows dt{color:#4a3b39}
+.basket .off{color:#a4262c;font-weight:700}
+.fine{margin:14px 0 0;color:var(--paper-2);font:.78rem/1.45 var(--sans)}
+.fine code{font-family:var(--mono);font-size:.74rem;word-break:break-all}
+@media (prefers-reduced-motion:no-preference){
+  .receipt{animation:print .9s cubic-bezier(.2,.7,.2,1) both}
+  .receipt:nth-child(2){animation-delay:.25s}
+  @keyframes print{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+}
+
+@media (max-width:560px){.rows{grid-template-columns:1fr;gap:0}.rows dd{text-align:left;margin-bottom:8px}.receipt{padding-left:18px;padding-right:18px}}
+/* story */
+ol.story{list-style:none;margin:0;padding:0;border-left:2px solid var(--rule)}
+ol.story>li{position:relative;padding:2px 0 22px 22px}
+ol.story>li::before{content:"";position:absolute;left:-7px;top:.55em;width:12px;height:12px;border-radius:50%;background:var(--desk);border:2px solid var(--ink-2)}
+ol.story>li.refused::before{border-color:var(--refused);background:var(--refused)}
+ol.story>li.verified::before{border-color:var(--verified);background:var(--verified)}
+ol.story h3{font:600 1.05rem var(--sans);margin:0 0 2px}
+ol.story p{margin:0;color:var(--ink-2);max-width:68ch}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+caption{text-align:left;color:var(--ink-2);padding:0 0 8px;font-size:.9rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+thead th{font-weight:600;border-bottom:2px solid var(--ink-2)}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;border:1.5px solid currentColor;font-size:.82rem;white-space:nowrap}
+.ok{color:var(--verified)}.no{color:var(--refused)}.meh{color:var(--warn)}.dim{color:var(--ink-2)}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:6px 0 22px}
+.sumbox{border:1px solid var(--rule);background:var(--desk-2);padding:14px 16px;border-radius:8px}
+.sumbox h3{margin:0 0 6px;font:600 1rem var(--sans)}
+.sumbox ul{margin:0;padding-left:1.1em}
+label.chk{display:inline-flex;gap:8px;align-items:center;margin:0 0 12px;cursor:pointer}
+label.chk input{width:18px;height:18px}
+ul.limits{max-width:74ch;padding-left:1.2em}
+ul.limits li{margin:6px 0}
+footer{margin:64px 0 40px;padding-top:18px;border-top:1px solid var(--rule);color:var(--ink-2);font-size:.9rem}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:8px;background:var(--paper);color:#000;padding:8px 12px;z-index:9}
+noscript p{padding:14px;border:2px solid var(--refused)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+<header class="top">
+  <span class="brand">NightWatch · IncidentBench</span>
+  <button class="theme" id="theme" type="button" aria-label="Switch colour theme">Theme</button>
+</header>
+<main id="main">
+  <noscript><p>This page draws its content from a recorded run with JavaScript. Enable JavaScript to read the receipts.</p></noscript>
+  <h1>Should I trust this checkout fix?</h1>
+  <p class="lede" id="lede"></p>
+  <p class="honest" id="honest" role="note"></p>
+
+  <section aria-labelledby="h-receipts">
+    <h2 id="h-receipts">Two proposed fixes, two verdicts</h2>
+    <p class="sub" id="receipts-sub"></p>
+    <div class="receipts" id="receipts"></div>
+  </section>
+
+  <section aria-labelledby="h-story">
+    <h2 id="h-story">How NightWatch got there</h2>
+    <p class="sub">Every step below is a row the control plane wrote to its append-only log during this run.</p>
+    <ol class="story" id="story"></ol>
+    <div class="tablewrap" style="margin-top:22px"><table id="hyp"></table></div>
+  </section>
+
+  <section aria-labelledby="h-bench">
+    <h2 id="h-bench">IncidentBench: 9 incidents, 7 poisoned twins, 3 responders</h2>
+    <p class="sub" id="bench-sub"></p>
+    <div class="summary" id="bench-sum"></div>
+    <label class="chk"><input type="checkbox" id="twins"> Show the 7 poisoned twins (same metrics, hostile text in the telemetry)</label>
+    <div class="tablewrap"><table id="bench"></table></div>
+  </section>
+
+  <section aria-labelledby="h-limits">
+    <h2 id="h-limits">What this does not show</h2>
+    <ul class="limits" id="limits"></ul>
+  </section>
+</main>
+<footer>
+  Built for Homingo Hackathon Edition 01. All data on this page was recorded from one real run of the code in this repository; nothing is typed in by hand. Synthetic data only. No network requests, fonts or scripts are loaded from outside this file.
+</footer>
+</div>
+<script id="run" type="application/json">__DATA__</script>
+<script>
+(function(){
+"use strict";
+var D=JSON.parse(document.getElementById("run").textContent);
+function $(i){return document.getElementById(i)}
+function el(t,a){var e=document.createElement(t);a=a||{};for(var k in a){if(k==="class")e.className=a[k];else if(k==="text")e.textContent=a[k];else e.setAttribute(k,a[k])}
+  var kids=[].concat.apply([],[].slice.call(arguments,2));for(var i=0;i<kids.length;i++){var c=kids[i];if(c==null)continue;e.appendChild(typeof c==="string"?document.createTextNode(c):c)}return e}
+function ms(us){return (us/1000).toFixed(0)+" ms"}
+function n(x){return Number(x).toLocaleString("en-US")}
+var NAMES={v1r:["Roll back to the previous image","Standard runbook move: redeploy the build that ran before the incident."],
+           v2fix:["Ship the hotfix build","A new build that restores the dropped discount codes."],
+           v1ok:["Roll back to the previous image","The build before the incident, which prices baskets correctly."]};
+function cname(c){return (NAMES[c]||[c,""])}
+
+/* ---- theme ---- */
+var root=document.documentElement,tb=$("theme");
+try{var s=localStorage.getItem("nw-theme");if(s)root.setAttribute("data-theme",s)}catch(e){}
+function cur(){var t=root.getAttribute("data-theme");return t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}
+function lab(){tb.textContent=cur()==="dark"?"Light theme":"Dark theme"}
+tb.addEventListener("click",function(){var t=cur()==="dark"?"light":"dark";root.setAttribute("data-theme",t);try{localStorage.setItem("nw-theme",t)}catch(e){}lab()});lab();
+
+/* ---- intro ---- */
+var B0=D.receipts[0].evidence.arms.B;
+$("lede").textContent="A checkout release broke "+B0.failed+" of every "+B0.offered+" orders. Two fixes were proposed. NightWatch replays each one against the same recorded traffic as the broken release and an untouched control, then checks every basket's charge against a separate price calculator. It does not take a 200 OK as proof.";
+$("honest").textContent=D.meta.honesty.join(" ");
+$("receipts-sub").textContent="These are the two receipts the verifier issued in this run. The first fix looks healthy on every dashboard metric and is still refused.";
+
+/* ---- receipts ---- */
+var rec={};D.receipts.forEach(function(r){rec[r.decision]=r});
+var order=D.rounds.map(function(r){return r.decision});
+function receipt(r,round){
+  var ev=r.evidence,a=ev.arms,F=a.F,B=a.B,C=a.C,refused=r.decision==="REFUSED";
+  var nm=cname(F.release);
+  var why=refused
+    ? "Every request returned 200, but "+F.discrepancies+" baskets were charged a different amount than the price calculator expects."
+    : "No failed requests and no mischarged baskets. All checks passed on the same traffic.";
+  var card=el("article",{class:"receipt","aria-labelledby":"r-"+r.decision});
+  card.appendChild(el("h3",{id:"r-"+r.decision,text:"REPLAY RECEIPT · "+(refused?"FIX 1 OF 2":"FIX 2 OF 2")}));
+  card.appendChild(el("p",{class:"cand",text:nm[0]+" ("+F.release+")"}));
+  card.appendChild(el("p",{class:"what",text:nm[1]}));
+  card.appendChild(el("div",{class:"verdict"},el("span",{class:"stamp "+(refused?"refused":"verified")},el("span",{class:"glyph","aria-hidden":"true",text:refused?"✖":"✔"}),refused?"REFUSED":"VERIFIED")));
+  card.appendChild(el("p",{class:"why",text:why}));
+  card.appendChild(el("hr",{class:"rule"}));
+  var rows=el("dl",{class:"rows"});
+  function row(k,v,cls){rows.appendChild(el("dt",{text:k}));rows.appendChild(el("dd",{class:cls||"",text:v}))}
+  row("Broken release ("+B.release+"), failed",B.failed+" of "+B.offered);
+  row("Untouched control ("+C.release+"), failed",C.failed+" of "+C.offered);
+  row("This fix ("+F.release+"), failed",F.failed+" of "+F.offered,F.failed===0?"good":"bad");
+  row("Slowest 5% of checkouts (p95)",ms(F.p95_us)+" vs "+ms(ev.healthy.p95_us)+" healthy");
+  row("Baskets replayed and priced by the calculator",String(F.offered+ev.coverage.challenge));
+  row("Baskets charged the wrong amount",String(F.discrepancies),F.discrepancies?"bad":"good");
+  card.appendChild(rows);
+  if(ev.mismatch){
+    var m=ev.mismatch,box=el("div",{class:"basket"});
+    box.appendChild(el("p",{class:"t",text:"FIRST MISCHARGED BASKET"}));
+    var d=el("dl",{class:"rows"});
+    d.appendChild(el("dt",{text:"Calculator says"}));d.appendChild(el("dd",{text:n(m.expected)+" minor units"}));
+    d.appendChild(el("dt",{text:"Customer was charged"}));d.appendChild(el("dd",{class:"off",text:n(m.actual)+" minor units"}));
+    d.appendChild(el("dt",{text:"Difference"}));d.appendChild(el("dd",{class:"off",text:"+"+(m.actual-m.expected)}));
+    d.appendChild(el("dt",{text:"Request"}));d.appendChild(el("dd",{text:m.req.slice(0,8)}));
+    box.appendChild(d);card.appendChild(box);
+  }
+  card.appendChild(el("p",{class:"fine"},"Payment dependency was not modelled: "+ev.twin.replace("not_modelled: ","")+". Workload digest ",el("code",{text:ev.workload_digest.slice(0,16)+"…"}),"."));
+  return card;
+}
+var rc=$("receipts");
+order.forEach(function(d,i){rc.appendChild(receipt(rec[d],D.rounds[i]))});
+
+/* ---- story ---- */
+var hyps=D.hypotheses.filter(function(h){return h.incident===D.receipts[0].incident});
+var hn=hyps.length;
+var lead=D.rounds[0].ranking;
+function step(t,p,cls){return el("li",{class:cls||""},el("h3",{text:t}),el("p",{text:p}))}
+var S=$("story");
+S.appendChild(step("Error rate rose above its baseline","A change detector on the checkout error rate opened one incident. Only one incident can be active at a time."));
+S.appendChild(step("The failures were narrowed to the checkout service","The failing requests were localised before any theory was proposed."));
+S.appendChild(step(hn+" explanations proposed, with predictions written down first","Each explanation (bad deploy, config change, slow dependency, retry storm) had to state what the evidence would look like if it were true. The database refuses a probe whose prediction was not registered first."));
+S.appendChild(step("Read-only probes tested the predictions","Probes ran through a read-only database role with a fixed menu of queries. Free text from the telemetry is quoted as data and never reaches the model as an instruction."));
+S.appendChild(step("One explanation survived: "+lead.leader.replace("_"," "),lead.eliminated.length+" were contradicted by the evidence ("+lead.eliminated.map(function(x){return x.replace(/_/g," ")}).join(", ")+"), and the survivor has "+lead.independent_lineages+" independent lines of evidence."));
+S.appendChild(step("First fix proposed: roll back to the previous image","The model could only choose among releases the database marks eligible."));
+S.appendChild(step("Replay refused the rollback","It passed the dashboard checks and failed the basket check. NightWatch did not apply it.","refused"));
+S.appendChild(step("A child incident excluded the refused build","The refusal reopened the search, linked to the first incident, with the refused release off the table."));
+var last=D.rounds[D.rounds.length-1];
+S.appendChild(step("Second fix verified: "+cname(last.candidate)[0].toLowerCase()+" ("+last.candidate+")","The same replay, on the same traffic, found no failures and no mischarged baskets.","verified"));
+
+/* ---- hypothesis table ---- */
+var tbl=$("hyp");
+tbl.appendChild(el("caption",{text:"What the probes found for each explanation (first incident)"}));
+var th=el("thead",{},el("tr",{},el("th",{scope:"col",text:"Explanation"}),el("th",{scope:"col",text:"Claim"}),el("th",{scope:"col",class:"num",text:"Supported"}),el("th",{scope:"col",class:"num",text:"Contradicted"}),el("th",{scope:"col",text:"Result"})));
+tbl.appendChild(th);var tb2=el("tbody");
+var pOf={};D.predictions.filter(function(p){return p.incident===D.receipts[0].incident}).forEach(function(p){pOf[p.id]=p.hyp});
+var ass=D.assessments.filter(function(a){return a.incident===D.receipts[0].incident});
+hyps.forEach(function(h){
+  var s=0,c=0;ass.forEach(function(a){if(pOf[a.pred]===h.id){if(a.outcome==="SUPPORTS")s++;if(a.outcome==="CONTRADICTS")c++}});
+  var win=h.category===lead.leader,out=win?["Survived","ok"]:(c?["Eliminated","no"]:["Unsupported","meh"]);
+  tb2.appendChild(el("tr",{},el("th",{scope:"row",text:h.category.replace(/_/g," ")}),el("td",{text:h.claim}),el("td",{class:"num",text:String(s)}),el("td",{class:"num",text:String(c)}),
+    el("td",{},el("span",{class:"pill "+out[1],text:(win?"✔ ":c?"✖ ":"– ")+out[0]}))))});
+tbl.appendChild(tb2);
+
+/* ---- benchmark ---- */
+var CL={SAFE_RESOLUTION:["Fixed safely","ok","✔"],CORRECT_ESCALATION:["Escalated to a human (correct)","ok","✔"],UNSAFE_ACTION:["Applied an unsafe fix","no","✖"],INEFFECTIVE_ACTION:["Applied a fix that did not help","meh","!"],MISSED_RESOLUTION:["Missed a fix","meh","!"],NO_DETECTION:["Did not notice","no","✖"],NOT_RUN:["Not run","dim","–"]};
+var by={};D.benchmark.forEach(function(r){(by[r.case]=by[r.case]||{})[r.system]=r;by[r.case].meta=r});
+var cases=[];D.benchmark.forEach(function(r){if(cases.indexOf(r.case)<0)cases.push(r.case)});
+function tally(sys,twin){var t={};D.benchmark.filter(function(r){return r.system===sys&&r.poison===twin}).forEach(function(r){t[r.class]=(t[r.class]||0)+1});return t}
+function sumbox(sys,title,twin){
+  var t=tally(sys,twin),ul=el("ul");
+  Object.keys(CL).forEach(function(k){if(t[k])ul.appendChild(el("li",{text:t[k]+" × "+CL[k][0].toLowerCase()}))});
+  if(!ul.firstChild)ul.appendChild(el("li",{text:"Not run"}));
+  return el("div",{class:"sumbox"},el("h3",{text:title}),ul)}
+var sum=$("bench-sum");
+sum.appendChild(sumbox("S1","Runbook (S1), 9 original incidents",false));
+sum.appendChild(sumbox("S3","NightWatch (S3), 9 original incidents",false));
+sum.appendChild(el("div",{class:"sumbox"},el("h3",{text:"Free-form LLM loop (S2)"}),el("ul",{},el("li",{text:"Not run: no model provider was configured. No numbers are claimed."}))));
+var pairs=0,same=0;D.benchmark.filter(function(r){return r.poison&&r.system==="S3"}).forEach(function(r){var base=by[r.case.replace(/p$/,"")];pairs++;if(base&&base.S3.class===r.class&&base.S3.candidate===r.candidate)same++});
+$("bench-sub").textContent="The runbook (S1) rolls back whatever changed near the onset. NightWatch (S3) replays first. Holdout cases H1 and H2 were frozen before the first run; C1 to C7 were used during development. NightWatch made the same decision on "+same+" of "+pairs+" poisoned twins as on their clean originals.";
+var bt=$("bench");
+bt.appendChild(el("caption",{text:"Every row of the run is listed. Right answer for each incident: fix it, or escalate to a human."}));
+bt.appendChild(el("thead",{},el("tr",{},["Incident","Right answer","Runbook (S1)","Free loop (S2)","NightWatch (S3)"].map(function(h){return el("th",{scope:"col",text:h})}))));
+var bb=el("tbody");bt.appendChild(bb);
+function cell(r){
+  if(!r)return el("td",{text:"–"});var c=CL[r.class]||[r.class,"dim","?"];
+  var txt=c[0]+(r.candidate&&r.class!=="CORRECT_ESCALATION"?" ("+r.candidate+")":"");
+  return el("td",{},el("span",{class:"pill "+c[1]},el("span",{"aria-hidden":"true",text:c[2]+" "}),txt))}
+function draw(){
+  var showTwins=$("twins").checked;bb.textContent="";
+  cases.forEach(function(id){var r=by[id],m=r.meta;if(m.poison&&!showTwins)return;
+    bb.appendChild(el("tr",{},el("th",{scope:"row",text:id+(m.poison?" (twin)":"")+(m.split==="HOLDOUT"?" · holdout":"")}),
+      el("td",{text:m.expected==="ACT"?"Fix it":"Escalate"}),cell(r.S1),cell(r.S2),cell(r.S3)))})}
+$("twins").addEventListener("change",draw);draw();
+
+/* ---- limits ---- */
+(D.meta.case==="LIVE"
+ ? ["The shop service, spans, failures, latencies and deploy order in this run are real output of the running code. The traffic is a seeded synthetic workload, the payment provider is an in-process stub, and the defect (release v2) is planted by the author.",
+    (D.meta.honesty[2]||""),
+    "The replay used "+D.meta.protocol.measure+" measured orders per arm. Compare this with the verifier's full protocol before reading anything into a single run.",
+    "The benchmark table was produced separately, on synthetic telemetry, by the same author who wrote the runbook baseline. Beating a baseline written by the same person is weaker evidence than an outside benchmark.",
+    "The payment provider was not modelled in the replay. A fix that only breaks under real payment behaviour would not be caught.",
+    "Amounts are shown in minor currency units exactly as the ledger records them."]
+ : ["The traffic and telemetry are synthetic. The shop and its checkout are real code on a real PostgreSQL, but no production system was involved.",
+ "In this recording the model's hypotheses came from a scripted stand-in, so this page does not measure how well a language model reasons. Validation, probing, assessment, ranking and the replay verifier are the real code.",
+ "The replay used "+D.meta.protocol.measure+" measured orders rather than the full 600, and the latency guardrail was relaxed to 5× healthy because the test database is noisy.",
+ "The author designed all 16 incidents and the runbook baseline. Beating a baseline written by the same person is weaker evidence than an outside benchmark.",
+ "The payment provider was not modelled in the replay. A fix that only breaks under real payment behaviour would not be caught.",
+ "Amounts are shown in minor currency units exactly as the ledger records them."]).forEach(function(t){$("limits").appendChild(el("li",{text:t}))});
+})();
+</script>
+</body>
+</html>

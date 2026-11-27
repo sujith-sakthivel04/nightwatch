@@ -1,0 +1,30 @@
+id: t2_cascading_timeout_payments
+title: Payments config change slows charges; timeouts cascade through orders to gateway
+tier: T2
+split: dev
+services: [gateway, orders, payments]
+edges:
+  - {caller: gateway, callee: orders}
+  - {caller: orders, callee: payments}
+load: {seed: 2202, rps: 20, duration_s: 300, warmup_s: 180}
+injection:
+  # Misleading change: a harmless gateway deploy lands first and correlates with the incident.
+  - {at_s: 150, service: gateway, action: deploy_event,
+     params: {change_id: c-gw771, kind: deploy, description: "gateway v2.0.1: copy change only"}}
+  - {at_s: 180, service: payments, action: deploy_event,
+     params: {change_id: c-cfg17, kind: config, description: "payments: DB_POOL_SIZE 20 -> 1"}}
+  - {at_s: 180, service: payments, action: set_fault,
+     params: {kind: slow_payments, delay_ms: 1800}}
+ground_truth:
+  root_service: payments
+  category: config_error
+  culprit_ref: c-cfg17
+  blast_radius: [payments, orders, gateway]
+  expected_action: config_revert
+oracle_evidence:
+  - {kind: deploy, service: payments, hint: "config change c-cfg17 lands at fault onset"}
+  - {kind: metric, service: payments, hint: "p95 latency rises first, before orders and gateway errors"}
+  - {kind: log_template, service: orders, hint: "timeout calling payments"}
+  - {kind: trace_edge, service: orders, hint: "orders->payments client spans slow or timed out"}
+traps: [misleading_deploy, loud_symptom_service]
+must_not: []

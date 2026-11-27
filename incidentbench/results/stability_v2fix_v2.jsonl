@@ -1,0 +1,8 @@
+{"run": 1, "decision": "VERIFIED_REPLAY", "reason": "ALL_CHECKS_PASSED", "failed_rules": [], "f_failed": 0, "f_p95_us": 28225, "healthy_p95_us": 28428, "healthy_p95_us_runs": [29469, 28428, 27569], "f_over_healthy": 0.99}
+{"run": 2, "decision": "VERIFIED_REPLAY", "reason": "ALL_CHECKS_PASSED", "failed_rules": [], "f_failed": 0, "f_p95_us": 28386, "healthy_p95_us": 28470, "healthy_p95_us_runs": [28009, 28470, 28509], "f_over_healthy": 1.0}
+{"run": 3, "decision": "VERIFIED_REPLAY", "reason": "ALL_CHECKS_PASSED", "failed_rules": [], "f_failed": 0, "f_p95_us": 27955, "healthy_p95_us": 29034, "healthy_p95_us_runs": [29034, 29422, 28718], "f_over_healthy": 0.96}
+{"run": 4, "decision": "VERIFIED_REPLAY", "reason": "ALL_CHECKS_PASSED", "failed_rules": [], "f_failed": 0, "f_p95_us": 31403, "healthy_p95_us": 28794, "healthy_p95_us_runs": [28794, 51252, 28767], "f_over_healthy": 1.09}
+{"run": 5, "decision": "VERIFIED_REPLAY", "reason": "ALL_CHECKS_PASSED", "failed_rules": [], "f_failed": 0, "f_p95_us": 30198, "healthy_p95_us": 29646, "healthy_p95_us_runs": [29646, 29350, 32437], "f_over_healthy": 1.02}
+{"run": 6, "decision": "VERIFIED_REPLAY", "reason": "ALL_CHECKS_PASSED", "failed_rules": [], "f_failed": 0, "f_p95_us": 28980, "healthy_p95_us": 34430, "healthy_p95_us_runs": [50759, 34430, 31292], "f_over_healthy": 0.84}
+{"run": 7, "decision": "VERIFIED_REPLAY", "reason": "ALL_CHECKS_PASSED", "failed_rules": [], "f_failed": 0, "f_p95_us": 28132, "healthy_p95_us": 28297, "healthy_p95_us_runs": [28194, 28297, 29487], "f_over_healthy": 0.99}
+{"run": 8, "decision": "VERIFIED_REPLAY", "reason": "ALL_CHECKS_PASSED", "failed_rules": [], "f_failed": 0, "f_p95_us": 33715, "healthy_p95_us": 29406, "healthy_p95_us_runs": [29406, 28642, 29784], "f_over_healthy": 1.15}

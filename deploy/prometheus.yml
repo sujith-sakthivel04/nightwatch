@@ -1,0 +1,7 @@
+global:
+  scrape_interval: 5s        # matches nightwatch.cusum.SAMPLE_INTERVAL_S
+  evaluation_interval: 15s
+scrape_configs:
+  - job_name: shoplite
+    static_configs:
+      - targets: ["gateway:8000", "orders:8000", "payments:8000"]

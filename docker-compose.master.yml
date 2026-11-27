@@ -1,0 +1,31 @@
+# Master-spec stack: PostgreSQL with schemas ctl/shop/eval/obs. Replay arms are started per-run by the engine
+# (ProcessTarget), so only the database is a long-lived service here.
+#   cp .env.example .env   (needs POSTGRES_PASSWORD and NW_ROLE_PASSWORD)
+#   docker compose -f docker-compose.master.yml up -d
+#   python -m nightwatch.replay.cli --candidate v2fix --measure 100 --warm 20     # needs: pip install -r services/shoplite/requirements.txt uvicorn
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nightwatch
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      NW_ROLE_PASSWORD: ${NW_ROLE_PASSWORD:?set NW_ROLE_PASSWORD in .env}
+    ports: ["127.0.0.1:${NW_PG_PORT:-5432}:5432"]
+    volumes:
+      - mpgdata:/var/lib/postgresql/data
+      - ./db/migrations/010_master_ctl.sql:/docker-entrypoint-initdb.d/10_ctl.sql:ro
+      - ./db/migrations/020_master_procedures.sql:/docker-entrypoint-initdb.d/20_procedures.sql:ro
+      - ./db/migrations/021_shop_read.sql:/docker-entrypoint-initdb.d/21_shop_read.sql:ro
+      - ./db/migrations/022_replay.sql:/docker-entrypoint-initdb.d/22_replay.sql:ro
+      - ./db/migrations/023_agent.sql:/docker-entrypoint-initdb.d/23_agent.sql:ro
+      - ./db/migrations/024_more_releases.sql:/docker-entrypoint-initdb.d/24_more_releases.sql:ro
+      - ./deploy/90_master_roles.sh:/docker-entrypoint-initdb.d/90_roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d nightwatch"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  mpgdata:

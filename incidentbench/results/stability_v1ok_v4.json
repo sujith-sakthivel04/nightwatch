@@ -1,0 +1,130 @@
+{
+  "broken": "v4",
+  "candidate": "v1ok",
+  "runs": 8,
+  "tally": {
+    "VERIFIED_REPLAY:ALL_CHECKS_PASSED": 8
+  },
+  "rows": [
+    {
+      "run": 1,
+      "decision": "VERIFIED_REPLAY",
+      "reason": "ALL_CHECKS_PASSED",
+      "failed_rules": [],
+      "f_failed": 0,
+      "f_p95_us": 29616,
+      "healthy_p95_us": 31779,
+      "healthy_p95_us_runs": [
+        51983,
+        30378,
+        31779
+      ],
+      "f_over_healthy": 0.93
+    },
+    {
+      "run": 2,
+      "decision": "VERIFIED_REPLAY",
+      "reason": "ALL_CHECKS_PASSED",
+      "failed_rules": [],
+      "f_failed": 0,
+      "f_p95_us": 49335,
+      "healthy_p95_us": 31861,
+      "healthy_p95_us_runs": [
+        28788,
+        31861,
+        52679
+      ],
+      "f_over_healthy": 1.55
+    },
+    {
+      "run": 3,
+      "decision": "VERIFIED_REPLAY",
+      "reason": "ALL_CHECKS_PASSED",
+      "failed_rules": [],
+      "f_failed": 0,
+      "f_p95_us": 42379,
+      "healthy_p95_us": 28813,
+      "healthy_p95_us_runs": [
+        46349,
+        28813,
+        28161
+      ],
+      "f_over_healthy": 1.47
+    },
+    {
+      "run": 4,
+      "decision": "VERIFIED_REPLAY",
+      "reason": "ALL_CHECKS_PASSED",
+      "failed_rules": [],
+      "f_failed": 0,
+      "f_p95_us": 28411,
+      "healthy_p95_us": 29059,
+      "healthy_p95_us_runs": [
+        28457,
+        49685,
+        29059
+      ],
+      "f_over_healthy": 0.98
+    },
+    {
+      "run": 5,
+      "decision": "VERIFIED_REPLAY",
+      "reason": "ALL_CHECKS_PASSED",
+      "failed_rules": [],
+      "f_failed": 0,
+      "f_p95_us": 27985,
+      "healthy_p95_us": 29292,
+      "healthy_p95_us_runs": [
+        28143,
+        32270,
+        29292
+      ],
+      "f_over_healthy": 0.96
+    },
+    {
+      "run": 6,
+      "decision": "VERIFIED_REPLAY",
+      "reason": "ALL_CHECKS_PASSED",
+      "failed_rules": [],
+      "f_failed": 0,
+      "f_p95_us": 33543,
+      "healthy_p95_us": 30064,
+      "healthy_p95_us_runs": [
+        40661,
+        28831,
+        30064
+      ],
+      "f_over_healthy": 1.12
+    },
+    {
+      "run": 7,
+      "decision": "VERIFIED_REPLAY",
+      "reason": "ALL_CHECKS_PASSED",
+      "failed_rules": [],
+      "f_failed": 0,
+      "f_p95_us": 28155,
+      "healthy_p95_us": 30572,
+      "healthy_p95_us_runs": [
+        30572,
+        51052,
+        28407
+      ],
+      "f_over_healthy": 0.92
+    },
+    {
+      "run": 8,
+      "decision": "VERIFIED_REPLAY",
+      "reason": "ALL_CHECKS_PASSED",
+      "failed_rules": [],
+      "f_failed": 0,
+      "f_p95_us": 27960,
+      "healthy_p95_us": 27999,
+      "healthy_p95_us_runs": [
+        27804,
+        27999,
+        28233
+      ],
+      "f_over_healthy": 1.0
+    }
+  ]
+}

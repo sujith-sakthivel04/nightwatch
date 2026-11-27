@@ -1,0 +1,65 @@
+# NightWatch Phase 1 stack: ShopLite (target) + Postgres (event store) + Prometheus (metrics).
+# Only the gateway (8000), Prometheus (9090) and Postgres (5432) are published, all on loopback.
+# orders/payments have NO published ports, so their /_admin endpoints are reachable only inside
+# the compose network, and only with the admin token.
+x-shoplite: &shoplite
+  build: ./services/shoplite
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 128
+  mem_limit: 256m
+  cpus: 0.5
+  environment: &shoplite-env
+    NW_ADMIN: "1"
+    NW_ADMIN_TOKEN: ${NW_ADMIN_TOKEN:?set NW_ADMIN_TOKEN in .env}
+    ORDERS_URL: http://orders:8000
+    PAYMENTS_URL: http://payments:8000
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nightwatch
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      NW_APP_PASSWORD: ${NW_APP_PASSWORD:?set NW_APP_PASSWORD in .env}
+      NW_PROBE_PASSWORD: ${NW_PROBE_PASSWORD:?set NW_PROBE_PASSWORD in .env}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/00_roles.sh:/docker-entrypoint-initdb.d/00_roles.sh:ro
+      - ./db/migrations/001_init.sql:/docker-entrypoint-initdb.d/10_init.sql:ro
+      - ./deploy/99_grants.sh:/docker-entrypoint-initdb.d/99_grants.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d nightwatch"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  gateway:
+    <<: *shoplite
+    environment: {<<: *shoplite-env, SERVICE_NAME: gateway}
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on: [orders]
+
+  orders:
+    <<: *shoplite
+    environment: {<<: *shoplite-env, SERVICE_NAME: orders}
+    depends_on: [payments]
+
+  payments:
+    <<: *shoplite
+    environment: {<<: *shoplite-env, SERVICE_NAME: payments}
+
+  prometheus:
+    image: prom/prometheus:latest
+    restart: unless-stopped
+    volumes: ["./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["127.0.0.1:9090:9090"]
+    depends_on: [gateway]
+
+volumes:
+  pgdata:

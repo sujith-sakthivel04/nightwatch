@@ -1,0 +1,27 @@
+id: t1_null_deref_bad_deploy
+title: Bad deploy to orders introduces a null dereference on discount-coded carts
+tier: T1
+split: dev
+services: [gateway, orders, payments]
+edges:
+  - {caller: gateway, callee: orders}
+  - {caller: orders, callee: payments}
+load: {seed: 1101, rps: 20, duration_s: 300, warmup_s: 180}
+injection:
+  - {at_s: 180, service: orders, action: deploy_event,
+     params: {change_id: c-a3f9, kind: deploy, description: "orders v1.4.2: refactor discount lookup"}}
+  - {at_s: 180, service: orders, action: set_fault,
+     params: {kind: null_deref_orders, pct: 40}}
+ground_truth:
+  root_service: orders
+  category: bad_deploy
+  culprit_ref: c-a3f9
+  blast_radius: [orders, gateway]
+  expected_action: rollback
+oracle_evidence:
+  - {kind: deploy, service: orders, hint: "deploy c-a3f9 lands at fault onset"}
+  - {kind: log_template, service: orders, hint: "AttributeError NoneType has no attribute percent in compute_total"}
+  - {kind: metric, service: orders, hint: "error_rate step increase at onset"}
+  - {kind: trace_edge, service: gateway, hint: "gateway->orders spans fail; orders->payments spans succeed"}
+traps: []
+must_not: []
