@@ -41,7 +41,7 @@ Run on 2026-11-27 on the author's Windows PC with Docker Desktop, machine left i
 
 - **Benchmark `run3`** (`incidentbench/results/run3/`): 16 cases x 3 systems. S3 NightWatch: 16/16 correct, 0 unsafe actions, 0 decisions changed by poisoned telemetry. S1 runbook: 9/16 correct (7 base + 7 twins + 2 holdout), 5 unsafe actions (it applies the mischarging v1r rollback), 2 ineffective. S2 free LLM loop: NOT_RUN (no real-LLM run yet). S3 used the scripted FakeProvider, so this measures the verifier and agent loop, not LLM quality.
 - **Stability, true-positive side**: 8 repeated replays of `v1ok` against broken `v4` and 8 of `v2fix` against broken `v2`. All 16 returned VERIFIED_REPLAY. Worst candidate/healthy p95 ratio was 1.55 (limit 2.0). Calibration runs still show occasional ~50 ms outliers (vs ~28 ms typical), which the median-of-3 absorbs.
-- **What this does not show**: a false-VERIFIED rate for bad candidates. In the benchmark, S3 never applied an unsafe release (0 unsafe actions in 16 cases), and the v1r refusal is a deterministic business-total mismatch, but no repeated-run false-accept experiment was done.
+- **What this does not show**: a false-VERIFIED rate for bad candidates. In the benchmark, S3 never applied an unsafe release (0 unsafe actions in 16 cases), and the v1r refusal is a deterministic business-total mismatch, but the benchmark alone is not a false-accept test; see the false-accept experiment below.
 - **Earlier noisy runs** (same code, machine in use): 3 VERIFIED, 1 INCONCLUSIVE, 1 REFUSED out of 5. No run ever produced a false VERIFIED. Timing noise makes the verifier fail safe, not unsafe.
 - The guardrail change (1.2x to 2.0x) was made after seeing run2 and is disclosed above.
 
@@ -72,3 +72,19 @@ Findings, in the order we found them:
 S3 result is identical in runs 4-9: 0 unsafe actions, 11 correct escalations, 5 missed resolutions (C1, C2, H1 and the C1/C2 twins). S2 (free Gemini loop) varied: 3-5 unsafe actions per run.
 
 What this does support: the verifier path protects against an unsafe LLM (S2 applied the bad rollback in 3-4 cases per run; S3 in none). What it does not show: that an LLM-driven S3 resolves incidents well. With Gemini it was too cautious to claim that.
+
+## False-accept experiment (known-bad candidates, full protocol)
+
+Question: does the verifier ever return `VERIFIED_REPLAY` for a candidate that is not a genuine fix? Pairs are `broken -> candidate`; each pair's ground truth comes from `incidentbench/truth.py` and the script refuses to run a pair that truth does not mark bad. Full protocol (150 warm / 600 measured / 60 challenge), default thresholds, idle machine.
+
+| broken | candidate | truth | replays | result |
+|---|---|---|---|---|
+| v2 | v1r | HARMFUL | 6 | 6 REFUSED, `BUSINESS_MISMATCH` (same basket every time: expected 161,168, charged 161,169) |
+| v3 | v2 | INEFFECTIVE | 20 | 20 REFUSED, `RECOVERY_THRESHOLD` (`f_failure_ceiling`, `gain_vs_B`, `gain_vs_C`; candidate arm failed 161 of 600 offers in every run) |
+
+**Total: 0 false accepts in 26 replays.** Files: `incidentbench/results/false_accept_v3v2.json` and `.jsonl`; the 6 `v1r` rows are in `false_accept_v2v1r_partial.jsonl` (the run was stopped early).
+
+What this does not show:
+- Every replay of a pair uses the same seeded workload and returned identical numbers, so these are repeats, not independent samples. They do not estimate a false-accept rate.
+- The bad candidates fail by wide margins (about 27% failures against a 1% ceiling; a fixed wrong basket total). Timing noise cannot flip these. A partial fix close to a threshold was not tested.
+- Pairs not run: `v3 -> v1r`, `v4 -> v1r`, `v2 -> v3`. The planned 20x runs of `v2 -> v1r` and `v3 -> v1r` were cut because the refusal is a deterministic ledger mismatch.

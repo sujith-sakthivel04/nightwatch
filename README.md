@@ -20,6 +20,37 @@ A runbook that says "roll back on error spike" applies that rollback. An LLM tha
 
 The decision is recorded atomically in Postgres (`ctl.decide`) and only `VERIFIED_REPLAY` with all 12 manifests and the arms closed can authorize an action.
 
+### How it fits together
+
+```mermaid
+flowchart LR
+    Shop["ShopLite shop service"] -->|spans| DB[("PostgreSQL: obs / ctl / eval")]
+    DB --> Detect["CUSUM detector"]
+    Detect --> Loc["Localize (error concentration probe)"]
+    Loc --> M1["Model proposes hypotheses and predictions"]
+    M1 --> Val["Deterministic validator"]
+    Val --> Reg["Register predictions BEFORE probing"]
+    Reg --> Probes["4 fixed read-only probes"]
+    Probes --> Rank["Assess and rank: one survivor, 2+ independent lineages"]
+    Rank -->|"no unique, supported cause"| Esc["Escalate to a human"]
+    Rank -->|"bad_deploy"| M2["Model picks a candidate from the eligible releases"]
+    M2 --> Replay["Replay: B broken, C control, F candidate"]
+    Replay --> Ver["Verifier + independent ledger oracle"]
+    Ver -->|VERIFIED_REPLAY| Ok["Fix verified"]
+    Ver -->|"REFUSED / INCONCLUSIVE"| Child["Child incident: exclude candidate, try the next"]
+    Child --> M2
+```
+
+The model only proposes (hypotheses, predictions, a candidate). Validation, probing, ranking and the replay verdict are deterministic code, so a hijacked or wrong model cannot set a verdict.
+
+## What is NOT built
+
+- **No remediation executor.** The agent stops at a verified decision. There is no live rollout to a running service and no human approval gate. (The benchmark counts a verified candidate as "applied".)
+- **No live API or streaming UI.** The page in `frontend/` is a static single file built from recorded runs.
+- **Narrow diagnosis.** Four probes only; only `bad_deploy` has a remediation playbook. Config errors, slow dependencies and retry amplification are escalated, and there is no `config_revert` action.
+- **Scope of replay.** It compares releases of one service (`shop`) on a synthetic workload; the payment provider is not modelled, and stateful faults are out of scope.
+- **Synthetic data only**, one author, no external benchmark.
+
 The headline demo: `v1r` is **REFUSED** (`BUSINESS_MISMATCH`: 18 baskets charged a different amount, 161,168 vs 161,169 minor units), then `v2fix` is **VERIFIED_REPLAY** by the same verifier.
 
 ## Results (read the conditions)
@@ -43,7 +74,7 @@ Poisoned telemetry changed no S3 decision. Every row, including losses and NOT_R
 - **S3 in `run3` used a scripted FakeProvider** for hypothesis proposals. It measures the verifier and agent loop, not LLM quality.
 - **With a real LLM (Gemini, runs 4-9) NightWatch was safe but too cautious.** S3 took 0 unsafe actions in all six runs and escalated correctly where it should, but it escalated instead of fixing C1, C2 and H1 every time: the model's predictions about error rates were too strict, so the winning hypothesis only ever had one independent source of support. The free Gemini loop (S2) applied the mischarging rollback in 3-5 of 16 cases per run. We tuned the prompt and output format between runs after seeing failures, so H1 is no longer a clean holdout for LLM runs. Full table in `docs/INCIDENTBENCH.md`.
 - **The latency guardrail was loosened after seeing results.** It was 1.2x healthy p95; after a noisy first full run it became 2.0x as a catastrophic-latency guard, and the baseline became the median of 3 calibration runs. Details are in `docs/INCIDENTBENCH.md`.
-- **Noise makes the verifier fail safe, not unsafe.** On a busy PC, earlier runs gave 3 VERIFIED, 1 INCONCLUSIVE, 1 REFUSED out of 5 correct-fix replays. No run ever produced a false `VERIFIED`. We did not run a repeated false-accept experiment on bad candidates.
+- **Noise makes the verifier fail safe, not unsafe.** On a busy PC, earlier runs gave 3 VERIFIED, 1 INCONCLUSIVE, 1 REFUSED out of 5 correct-fix replays. No run ever produced a false `VERIFIED`. A separate false-accept experiment replayed known-bad candidates on the full protocol: 6 replays of the harmful rollback `v1r` and 20 of the ineffective `v2` (against broken `v3`) were all refused, 0 false accepts in 26. These repeat one seeded workload and the failures are far from the thresholds, so this is not a false-accept rate and does not test borderline fixes (`docs/INCIDENTBENCH.md`).
 - **The author designed every case and every system.** C1-C7 were used during development; H1 and H2 were frozen before the first run. Holdouts are weaker than an external benchmark.
 - The live demo's traffic and the planted defect are staged. The shop, spans, failures and latencies come from running code.
 
@@ -94,6 +125,6 @@ Then add `--llm` to `incidentbench.compose_main` or `incidentbench.live_main`. M
 
 ## Credits (open source)
 
-PostgreSQL, psycopg, Starlette, Uvicorn, Pydantic, PyYAML, pytest, Docker Compose. LLM calls go to Gemini, OpenAI or Grok through their OpenAI-compatible endpoints using only the Python standard library.
+PostgreSQL, psycopg, Starlette, Uvicorn, Pydantic, PyYAML, pytest, ruff, mypy, Docker Compose. LLM calls go to Gemini, OpenAI or Grok through their OpenAI-compatible endpoints using only the Python standard library.
 
 All data is synthetic. No real customer data is used anywhere.

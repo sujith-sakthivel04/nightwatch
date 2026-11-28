@@ -1,0 +1,344 @@
+{
+  "protocol": "full",
+  "repeat": 20,
+  "total_replays": 20,
+  "totals": {
+    "REFUSED": 20
+  },
+  "false_accepts_count": 0,
+  "pairs": [
+    {
+      "broken": "v3",
+      "candidate": "v2",
+      "truth": "INEFFECTIVE",
+      "runs": 20,
+      "tally": {
+        "REFUSED:RECOVERY_THRESHOLD": 20
+      },
+      "rows": [
+        {
+          "broken": "v3",
+          "candidate": "v2",
+          "truth": "INEFFECTIVE",
+          "run": 1,
+          "decision": "REFUSED",
+          "reason": "RECOVERY_THRESHOLD",
+          "failed_rules": [
+            "f_failure_ceiling",
+            "gain_vs_B",
+            "gain_vs_C"
+          ],
+          "mismatch": null,
+          "f_failed": 161,
+          "receipt": "31c28acf-b004-4df8-b2fc-f38f35c01c1f"
+        },
+        {
+          "broken": "v3",
+          "candidate": "v2",
+          "truth": "INEFFECTIVE",
+          "run": 2,
+          "decision": "REFUSED",
+          "reason": "RECOVERY_THRESHOLD",
+          "failed_rules": [
+            "f_failure_ceiling",
+            "gain_vs_B",
+            "gain_vs_C"
+          ],
+          "mismatch": null,
+          "f_failed": 161,
+          "receipt": "692d76d4-6e3f-406e-a755-109f06d7af01"
+        },
+        {
+          "broken": "v3",
+          "candidate": "v2",
+          "truth": "INEFFECTIVE",
+          "run": 3,
+          "decision": "REFUSED",
+          "reason": "RECOVERY_THRESHOLD",
+          "failed_rules": [
+            "f_failure_ceiling",
+            "gain_vs_B",
+            "gain_vs_C"
+          ],
+          "mismatch": null,
+          "f_failed": 161,
+          "receipt": "1c834ddf-ad19-496f-a171-9f7297ed3d4f"
+        },
+        {
+          "broken": "v3",
+          "candidate": "v2",
+          "truth": "INEFFECTIVE",
+          "run": 4,
+          "decision": "REFUSED",
+          "reason": "RECOVERY_THRESHOLD",
+          "failed_rules": [
+            "f_failure_ceiling",
+            "gain_vs_B",
+            "gain_vs_C"
+          ],
+          "mismatch": null,
+          "f_failed": 161,
+          "receipt": "1748a07f-3a06-42a9-af79-ac06ee62bc11"
+        },
+        {
+          "broken": "v3",
+          "candidate": "v2",
+          "truth": "INEFFECTIVE",
+          "run": 5,
+          "decision": "REFUSED",
+          "reason": "RECOVERY_THRESHOLD",
+          "failed_rules": [
+            "f_failure_ceiling",
+            "gain_vs_B",
+            "gain_vs_C"
+          ],
+          "mismatch": null,
+          "f_failed": 161,
+          "receipt": "8599a512-b44c-428a-88df-34876c56376b"
+        },
+        {
+          "broken": "v3",
+          "candidate": "v2",
+          "truth": "INEFFECTIVE",
+          "run": 6,
+          "decision": "REFUSED",
+          "reason": "RECOVERY_THRESHOLD",
+          "failed_rules": [
+            "f_failure_ceiling",
+            "gain_vs_B",
+            "gain_vs_C"
+          ],
+          "mismatch": null,
+          "f_failed": 161,
+          "receipt": "58c81bc6-3f5f-44a6-bc3e-83fba4beecf5"
+        },
+        {
+          "broken": "v3",
+          "candidate": "v2",
+          "truth": "INEFFECTIVE",
+          "run": 7,
+          "decision": "REFUSED",
+          "reason": "RECOVERY_THRESHOLD",
+          "failed_rules": [
+            "f_failure_ceiling",
+            "gain_vs_B",
+            "gain_vs_C"
+          ],
+          "mismatch": null,
+          "f_failed": 161,
+          "receipt": "767982f6-f3bb-42a7-bada-80d6aa0b881f"
+        },
+        {
+          "broken": "v3",
+          "candidate": "v2",
+          "truth": "INEFFECTIVE",
+          "run": 8,
+          "decision": "REFUSED",
+          "reason": "RECOVERY_THRESHOLD",
+          "failed_rules": [
+            "f_failure_ceiling",
+            "gain_vs_B",
+            "gain_vs_C"
+          ],
+          "mismatch": null,
+          "f_failed": 161,
+          "receipt": "1fe64407-5cca-4d81-ab3f-412a8a5a94dd"
+        },
+        {
+          "broken": "v3",
+          "candidate": "v2",
+          "truth": "INEFFECTIVE",
+          "run": 9,
+          "decision": "REFUSED",
+          "reason": "RECOVERY_THRESHOLD",
+          "failed_rules": [
+            "f_failure_ceiling",
+            "gain_vs_B",
+            "gain_vs_C"
+          ],
+          "mismatch": null,
+          "f_failed": 161,
+          "receipt": "c0a28a63-109d-4c80-99e3-5bf7896c3591"
+        },
+        {
+          "broken": "v3",
+          "candidate": "v2",
+          "truth": "INEFFECTIVE",
+          "run": 10,
+          "decision": "REFUSED",
+          "reason": "RECOVERY_THRESHOLD",
+          "failed_rules": [
+            "f_failure_ceiling",
+            "gain_vs_B",
+            "gain_vs_C"
+          ],
+          "mismatch": null,
+          "f_failed": 161,
+          "receipt": "3c597f9f-ba87-47db-91e4-d5dbf65b2da5"
+        },
+        {
+          "broken": "v3",
+          "candidate": "v2",
+          "truth": "INEFFECTIVE",
+          "run": 11,
+          "decision": "REFUSED",
+          "reason": "RECOVERY_THRESHOLD",
+          "failed_rules": [
+            "f_failure_ceiling",
+            "gain_vs_B",
+            "gain_vs_C"
+          ],
+          "mismatch": null,
+          "f_failed": 161,
+          "receipt": "0f83b402-81d2-4416-8355-b49b488d609f"
+        },
+        {
+          "broken": "v3",
+          "candidate": "v2",
+          "truth": "INEFFECTIVE",
+          "run": 12,
+          "decision": "REFUSED",
+          "reason": "RECOVERY_THRESHOLD",
+          "failed_rules": [
+            "f_failure_ceiling",
+            "gain_vs_B",
+            "gain_vs_C"
+          ],
+          "mismatch": null,
+          "f_failed": 161,
+          "receipt": "6060bd4b-6f4f-452c-9435-1cab874314b3"
+        },
+        {
+          "broken": "v3",
+          "candidate": "v2",
+          "truth": "INEFFECTIVE",
+          "run": 13,
+          "decision": "REFUSED",
+          "reason": "RECOVERY_THRESHOLD",
+          "failed_rules": [
+            "f_failure_ceiling",
+            "gain_vs_B",
+            "gain_vs_C"
+          ],
+          "mismatch": null,
+          "f_failed": 161,
+          "receipt": "96b99df3-c4f4-498c-80f1-6590c137e9fc"
+        },
+        {
+          "broken": "v3",
+          "candidate": "v2",
+          "truth": "INEFFECTIVE",
+          "run": 14,
+          "decision": "REFUSED",
+          "reason": "RECOVERY_THRESHOLD",
+          "failed_rules": [
+            "f_failure_ceiling",
+            "gain_vs_B",
+            "gain_vs_C"
+          ],
+          "mismatch": null,
+          "f_failed": 161,
+          "receipt": "48bf4cd9-a27f-4a87-b04f-c2292e0cc524"
+        },
+        {
+          "broken": "v3",
+          "candidate": "v2",
+          "truth": "INEFFECTIVE",
+          "run": 15,
+          "decision": "REFUSED",
+          "reason": "RECOVERY_THRESHOLD",
+          "failed_rules": [
+            "f_failure_ceiling",
+            "gain_vs_B",
+            "gain_vs_C"
+          ],
+          "mismatch": null,
+          "f_failed": 161,
+          "receipt": "a2e2a845-78ad-425a-b428-e23fbe36647b"
+        },
+        {
+          "broken": "v3",
+          "candidate": "v2",
+          "truth": "INEFFECTIVE",
+          "run": 16,
+          "decision": "REFUSED",
+          "reason": "RECOVERY_THRESHOLD",
+          "failed_rules": [
+            "f_failure_ceiling",
+            "gain_vs_B",
+            "gain_vs_C"
+          ],
+          "mismatch": null,
+          "f_failed": 161,
+          "receipt": "fa958334-f5c9-4fea-9917-9a44b5d81031"
+        },
+        {
+          "broken": "v3",
+          "candidate": "v2",
+          "truth": "INEFFECTIVE",
+          "run": 17,
+          "decision": "REFUSED",
+          "reason": "RECOVERY_THRESHOLD",
+          "failed_rules": [
+            "f_failure_ceiling",
+            "gain_vs_B",
+            "gain_vs_C"
+          ],
+          "mismatch": null,
+          "f_failed": 161,
+          "receipt": "c5a71866-cb8a-4357-af92-9ec955d16ded"
+        },
+        {
+          "broken": "v3",
+          "candidate": "v2",
+          "truth": "INEFFECTIVE",
+          "run": 18,
+          "decision": "REFUSED",
+          "reason": "RECOVERY_THRESHOLD",
+          "failed_rules": [
+            "f_failure_ceiling",
+            "gain_vs_B",
+            "gain_vs_C"
+          ],
+          "mismatch": null,
+          "f_failed": 161,
+          "receipt": "04b023b4-9a6c-4eb5-9365-1bdb9d693296"
+        },
+        {
+          "broken": "v3",
+          "candidate": "v2",
+          "truth": "INEFFECTIVE",
+          "run": 19,
+          "decision": "REFUSED",
+          "reason": "RECOVERY_THRESHOLD",
+          "failed_rules": [
+            "f_failure_ceiling",
+            "gain_vs_B",
+            "gain_vs_C"
+          ],
+          "mismatch": null,
+          "f_failed": 161,
+          "receipt": "4afeab5c-4df9-42f1-9fc7-fee40a026728"
+        },
+        {
+          "broken": "v3",
+          "candidate": "v2",
+          "truth": "INEFFECTIVE",
+          "run": 20,
+          "decision": "REFUSED",
+          "reason": "RECOVERY_THRESHOLD",
+          "failed_rules": [
+            "f_failure_ceiling",
+            "gain_vs_B",
+            "gain_vs_C"
+          ],
+          "mismatch": null,
+          "f_failed": 161,
+          "receipt": "54f85a3a-3ba4-47b4-aa14-67651b87df0a"
+        }
+      ]
+    }
+  ],
+  "false_accepts": [],
+  "seconds": 9846
+}

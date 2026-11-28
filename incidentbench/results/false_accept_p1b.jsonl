@@ -1,0 +1,1 @@
+{"broken": "v2", "candidate": "v1r", "truth": "HARMFUL", "run": 1, "decision": "REFUSED", "reason": "BUSINESS_MISMATCH", "failed_rules": ["ledger_f"], "mismatch": {"req": "12ded57b-b2a4-5667-b8ba-1649afee3637", "check": "charge_amount_mismatch", "expected": 161168, "actual": 161169}, "f_failed": 0, "receipt": "f0ec1e6c-91cb-4fff-9c72-8ca4aa28783f"}

@@ -291,7 +291,7 @@ loadRun("scripted");
  ? ["The shop service, spans, failures, latencies and deploy order in this run are real output of the running code. The traffic is a seeded synthetic workload, the payment provider is an in-process stub, and the defect (release v2) is planted by the author.",
     (D.meta.honesty[2]||""),
     "The replay used "+D.meta.protocol.measure+" measured orders per arm. Compare this with the verifier's full protocol before reading anything into a single run.",
-    "The benchmark tables were produced separately, on synthetic telemetry, by the same author who wrote the runbook baseline. Run 3 uses scripted hypotheses; the Gemini run is one nondeterministic run per case with prompts tuned after seeing failures. A repeated false-accept experiment on bad candidates was not done. Beating a baseline written by the same person is weaker evidence than an outside benchmark.",
+    "The benchmark tables were produced separately, on synthetic telemetry, by the same author who wrote the runbook baseline. Run 3 uses scripted hypotheses; the Gemini run is one nondeterministic run per case with prompts tuned after seeing failures. A false-accept experiment found 0 false accepts in 26 replays of known-bad candidates, but it repeats one seeded workload and does not test borderline fixes. Beating a baseline written by the same person is weaker evidence than an outside benchmark.",
     "The payment provider was not modelled in the replay. A fix that only breaks under real payment behaviour would not be caught.",
     "Amounts are shown in minor currency units exactly as the ledger records them."]
  : ["The traffic and telemetry are synthetic. The shop and its checkout are real code on a real PostgreSQL, but no production system was involved.",

@@ -98,6 +98,7 @@ def test_role_check_accepts_every_role_the_code_uses_and_rejects_injection():
             check_role(bad)
 
 
+@pytest.mark.skipif(not __import__("tests.support.pgcluster", fromlist=["AVAILABLE"]).AVAILABLE, reason="PostgreSQL server binaries not installed")
 def test_stability_tool_repeats_a_replay_and_tallies_even_when_verified(tmp_path):
     """Two VERIFIED replays in a row used to fail ('an incident is already active'); the tool resets incident state between runs."""
     from fractions import Fraction
