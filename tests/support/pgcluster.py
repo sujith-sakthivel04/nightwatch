@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 BIN = (sorted(glob.glob("/usr/lib/postgresql/*/bin")) or [None])[-1]
 AVAILABLE = BIN is not None and shutil.which("runuser") is not None and os.name != "nt"
-MIGRATIONS = ["010_master_ctl.sql", "020_master_procedures.sql", "021_shop_read.sql", "022_replay.sql", "023_agent.sql", "024_more_releases.sql"]
+MIGRATIONS = ["010_master_ctl.sql", "020_master_procedures.sql", "021_shop_read.sql", "022_replay.sql", "023_agent.sql", "024_more_releases.sql", "025_executor.sql"]
 
 
 def _lit(v) -> str:
@@ -41,7 +41,7 @@ class Cluster:
         self.sql("CREATE DATABASE nw", db="postgres")
         for m in MIGRATIONS:
             self.run_file(ROOT / "db" / "migrations" / m)
-        self.sql("ALTER ROLE nw_shop LOGIN; ALTER ROLE nw_runner LOGIN; ALTER ROLE nw_agent LOGIN; ALTER ROLE nw_reader LOGIN; ALTER ROLE nw_probe2 LOGIN")
+        self.sql("ALTER ROLE nw_shop LOGIN; ALTER ROLE nw_runner LOGIN; ALTER ROLE nw_agent LOGIN; ALTER ROLE nw_reader LOGIN; ALTER ROLE nw_probe2 LOGIN; ALTER ROLE nw_operator LOGIN; ALTER ROLE nw_executor LOGIN")
         return self
 
     def stop(self) -> None:

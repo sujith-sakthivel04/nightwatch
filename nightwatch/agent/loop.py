@@ -75,12 +75,30 @@ class Agent:
     def _A(self, q: str) -> list[tuple]:
         return self.sql.run("nw_agent", q)
 
+    PHASES = ("DETECTED", "LOCALIZED", "INVESTIGATING", "REPLAY_PENDING")
+
+    def _R(self, q: str) -> list[tuple]:
+        return self.sql.run("nw_reader", q)
+
+    def _advance(self, inc, epoch, to: str) -> None:
+        """Move the incident forward; a no-op if a previous worker (that crashed) already got there."""
+        cur = self._R(f"SELECT phase FROM ctl.incident WHERE id={lit(inc)}::uuid")[0][0]
+        if cur in self.PHASES and self.PHASES.index(cur) >= self.PHASES.index(to):
+            return
+        self._A(f"SELECT ctl.advance({lit(inc)}::uuid,{epoch},{lit(to)})")
+
+    def _settle(self, inc, epoch, kind, slot, status, usage) -> None:
+        """Settle a dispatch slot unless it is already settled (a resumed worker re-executes a read and finds its slot spent)."""
+        st = self._R(f"SELECT status FROM ctl.dispatch WHERE incident={lit(inc)}::uuid AND kind={lit(kind)} AND slot={slot}")[0][0]
+        if st == "RESERVED":
+            self._A(f"SELECT ctl.settle_dispatch({lit(inc)}::uuid,{epoch},{lit(kind)},{slot},{lit(status)},{lit(usage)}::jsonb)")
+
     def _event(self, inc, epoch, step, kind, body):
         self._A(f"SELECT ctl.append_event({lit(inc)}::uuid,{epoch},{lit(self.producer)}::uuid,{lit(step)},{lit(kind)},{lit(body)}::jsonb)")
 
     def _escalate(self, inc, epoch, reason: str, detail: dict) -> dict:
         self._event(inc, epoch, "escalate", "ESCALATION", {"reason": reason, **detail})
-        self._A(f"SELECT ctl.advance({lit(inc)}::uuid,{epoch},'ESCALATED')")
+        self._A(f"SELECT ctl.advance({lit(inc)}::uuid,{epoch},'ESCALATED')")   # terminal: claim() refuses it afterwards, so resume never repeats this
         return {"incident": inc, "decision": "ESCALATED", "reason": reason, **detail}
 
     def _probe(self, inc, epoch, probe, params, start, end) -> dict:
@@ -89,9 +107,9 @@ class Agent:
         try:
             res = probes.run_probe(self.sql, self.live_run, probe, params, start, end)
         except Exception:
-            self._A(f"SELECT ctl.settle_dispatch({lit(inc)}::uuid,{epoch},'PROBE',{slot},'UNKNOWN','{{}}'::jsonb)")
+            self._settle(inc, epoch, "PROBE", slot, "UNKNOWN", {})
             raise
-        self._A(f"SELECT ctl.settle_dispatch({lit(inc)}::uuid,{epoch},'PROBE',{slot},'RETURNED',{lit(res['quality'])}::jsonb)")
+        self._settle(inc, epoch, "PROBE", slot, "RETURNED", res["quality"])
         return {**res, "key": key}
 
     def _model(self, inc, epoch, task: str, payload: dict, validate):
@@ -104,9 +122,9 @@ class Agent:
             try:
                 raw = self.provider.complete(task, payload)
             except Exception as e:                                  # provider outage: the slot is spent, status UNKNOWN
-                self._A(f"SELECT ctl.settle_dispatch({lit(inc)}::uuid,{epoch},'MODEL',{slot},'UNKNOWN','{{}}'::jsonb)")
+                self._settle(inc, epoch, "MODEL", slot, "UNKNOWN", {})
                 raise Escalate(f"provider_error:{type(e).__name__}") from None
-            self._A(f"SELECT ctl.settle_dispatch({lit(inc)}::uuid,{epoch},'MODEL',{slot},'RETURNED',{lit({'chars': len(raw)})}::jsonb)")
+            self._settle(inc, epoch, "MODEL", slot, "RETURNED", {"chars": len(raw)})
             try:
                 return validate(raw)
             except ValueError as e:
@@ -135,14 +153,38 @@ class Agent:
         except Escalate as e:
             return self._escalate(inc, epoch, str(e), {})
 
+    def resume(self, inc: str, now: datetime, lease: str = "30 minutes") -> dict:
+        """Take over an incident whose worker died. claim() refuses until the old lease has expired, then bumps the epoch, which fences the
+        dead worker out (its writes now fail with NW409). The run is replayed from the top: every write is idempotent (events by producer+step,
+        dispatch slots by request hash, registrations ON CONFLICT DO NOTHING), so the result is the same rows an uninterrupted run would have
+        made. Use the same `producer` as the worker that died. A model call that was already made is called again (its slot is reused, not
+        a new slot); that costs one repeated model request, not a repeated side effect."""
+        epoch = int(self._A(f"SELECT ctl.claim({lit(inc)}::uuid,{lit(self.worker)}::uuid,interval {lit(lease)})")[0][0])
+        row = self._R(f"SELECT body FROM ctl.event WHERE incident={lit(inc)}::uuid AND kind='DETECTED' ORDER BY seq LIMIT 1")
+        excluded: tuple[str, ...] = ()
+        if row:
+            b = row[0][0] if isinstance(row[0][0], dict) else json.loads(row[0][0])
+            det = Detection(datetime.fromisoformat(b["onset"]), datetime.fromisoformat(b["alarm"]), b["mu"], b["sigma"])
+            excluded = tuple(b.get("excluded", []))
+        else:                                   # the worker died after claiming but before writing DETECTED: detect again from the telemetry
+            det = self.detect(now)
+            if det is None:
+                return self._escalate(inc, epoch, "cannot_resume:detection_no_longer_reproducible", {})
+            self._event(inc, epoch, "detect", "DETECTED", {"onset": probes.iso(det.onset), "alarm": probes.iso(det.alarm), "mu": det.mu,
+                                                          "sigma": det.sigma, "parent": None, "excluded": []})
+        try:
+            return self._run(inc, epoch, now, det, excluded)
+        except Escalate as e:
+            return self._escalate(inc, epoch, str(e), {})
+
     def _run(self, inc: str, epoch: int, now: datetime, det: Detection, exclude: tuple[str, ...]) -> dict:
         onset = det.onset
         # ---- localize (one probe slot; recorded in the event, not as hypothesis evidence)
         loc_end = onset + (now - onset) / 2          # a different window from the later evidence probe: no result is reused post-hoc
         loc = self._probe(inc, epoch, "error_concentration", {"key": "code"}, onset, loc_end)
         self._event(inc, epoch, "localize", "LOCALIZED", {"service": "shop", "route": "/checkout", "split_by_code": loc["data"]["groups"]})
-        self._A(f"SELECT ctl.advance({lit(inc)}::uuid,{epoch},'LOCALIZED')")
-        self._A(f"SELECT ctl.advance({lit(inc)}::uuid,{epoch},'INVESTIGATING')")
+        self._advance(inc, epoch, "LOCALIZED")
+        self._advance(inc, epoch, "INVESTIGATING")
         # ---- baseline for latency claims is measured BEFORE any prediction is registered (it is context, not evidence)
         b_end = onset - timedelta(seconds=2 * self.bucket_s)
         base = self._probe(inc, epoch, "latency_window", {}, b_end - timedelta(seconds=min(self.baseline_s, 120)), b_end)
@@ -210,7 +252,7 @@ class Agent:
         choice, why = self._model(inc, epoch, "choose_candidate", {"hypothesis": "bad_deploy", "candidates": cands, "excluded": list(exclude)},
                                   lambda raw: reasoning.validate_candidate(raw, {c["name"] for c in cands}))
         self._event(inc, epoch, "candidate", "CANDIDATE_CHOSEN", {"candidate": choice, "rationale": why, "broken": broken})
-        self._A(f"SELECT ctl.advance({lit(inc)}::uuid,{epoch},'REPLAY_PENDING')")
+        self._advance(inc, epoch, "REPLAY_PENDING")
         if self.engine is None:
             return {**summary, "decision": "REPLAY_PENDING", "candidate": choice}
         out = self.engine.replay(inc, epoch, self.producer, broken=broken, candidate=choice, **self.replay_kwargs)
