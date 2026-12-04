@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 BIN = (sorted(glob.glob("/usr/lib/postgresql/*/bin")) or [None])[-1]
 AVAILABLE = BIN is not None and shutil.which("runuser") is not None and os.name != "nt"
-MIGRATIONS = ["010_master_ctl.sql", "020_master_procedures.sql", "021_shop_read.sql", "022_replay.sql", "023_agent.sql", "024_more_releases.sql", "025_executor.sql"]
+MIGRATIONS = ["010_master_ctl.sql", "020_master_procedures.sql", "021_shop_read.sql", "022_replay.sql", "023_agent.sql", "024_more_releases.sql", "025_executor.sql", "026_study_releases.sql", "027_h3_release.sql"]
 
 
 def _lit(v) -> str:

@@ -8,3 +8,12 @@ __pycache__/
 .venv/
 runs/
 logs/
+
+.agents/
+skills-lock.json
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/nightwatch-design/
+incidentbench/results/*.log
+frontend/data/run_live_demo.json

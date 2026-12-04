@@ -20,7 +20,7 @@ from nightwatch.replay import engine, workload                         # noqa: E
 from nightwatch.replay.sqlio import PgSql                              # noqa: E402
 from nightwatch.replay.targets import ThreadTarget                     # noqa: E402
 from . import runner                                                   # noqa: E402
-from .cases import ALL                                                 # noqa: E402
+from .cases import select                                                 # noqa: E402
 
 
 def dsns(env=os.environ):
@@ -52,7 +52,7 @@ def main(argv=None) -> int:
     mk = lambda: engine.ReplayEngine(sql, ThreadTarget(lambda: PgStore(role_dsn("nw_shop"))), proto)   # noqa: E731
     prov = provider.from_env() if a.llm else None
     want = set(a.cases.split(",")) if a.cases else None
-    cases = tuple(x for x in ALL if want is None or x.id in want)
+    cases = select(want)
     out = Path(a.out)
     rows = runner.run_all(sql, admin, mk, out=out, cases=cases, s2_provider=prov, s3_provider=prov,
                           replay_kwargs={"f_p95_mult": Fraction(5)} if a.scaled else {})

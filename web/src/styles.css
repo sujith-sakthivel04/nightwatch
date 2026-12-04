@@ -1,0 +1,715 @@
+@import "tailwindcss";
+
+/* Tokens from .claude/skills/nightwatch-design/SKILL.md. Colour is never the only signal: verdicts always carry a word. */
+@theme static {
+  --color-paper: #ffffff;
+  --color-paper-2: #f5f5f5;
+  --color-ink: #0a0a0a;
+  --color-ink-2: #5b6268;
+  --color-rule: #eaeaea;
+  --color-ok: #1f5c54;
+  --color-bad: #a5392b;
+  --color-warn: #7a5a14;
+  --color-focus: #1a4fd1;
+  /* only for the one inverted panel (hostile telemetry); contrast on --ink: 9.1, 8.7, 9.8, 8.0 */
+  --color-on-ink-2: #b4babf;
+  --color-on-ink-bad: #f0a193;
+  --color-on-ink-ok: #7fcfc0;
+  --color-on-ink-rule: #5b6268;
+  --color-on-ink-focus: #9db8ff;
+  --font-sans: "Segoe UI Variable Display", "Segoe UI Variable Text", "SF Pro Display", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
+  --breakpoint-story: 61.25rem; /* 980px: the margin column stacks below this, the story collapses to in-flow */
+}
+
+:root {
+  --measure: 62ch;
+  --gutter: clamp(20px, 5vw, 72px);
+  --margin-col: 240px;
+  /* vertical rhythm: at 1440px a plain section gap is 64 + 14 + 28 = 106px, a band edge to content 64px (both under 120) */
+  --sec-pad: clamp(40px, 4.4vw, 64px);
+  --band-pad: clamp(40px, 4.4vw, 64px);
+  --ruler: 14px;
+  /* gallery canvas: pure white with a faint dot matrix, fixed to the viewport so it never swims while scrolling */
+  --dots: radial-gradient(#e5e5e5 1px, transparent 1px);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+    scroll-padding-top: 40px;
+  }
+  @media (min-width: 61.25rem) {
+    html {
+      scroll-padding-top: 96px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+  body {
+    margin: 0;
+    padding-top: var(--ruler);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font: 400 1.125rem/1.6 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+  /* the dot matrix: one fixed layer behind the page. It is composited once; background-attachment: fixed would repaint on every scroll frame */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--dots);
+    background-size: 20px 20px;
+  }
+  h1,
+  h2,
+  h3 {
+    margin: 0;
+    text-wrap: balance;
+  }
+  /* display size XL: the page headline and the big figures */
+  h1,
+  .display-xl {
+    font-weight: 300;
+    font-size: clamp(3rem, 7vw, 6.5rem);
+    line-height: 0.96;
+    letter-spacing: -0.04em;
+  }
+  /* display size L: the statement section and section headlines */
+  .display-l {
+    font-weight: 300;
+    font-size: clamp(2.2rem, 5.2vw, 5rem);
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+  h2 {
+    font-weight: 300;
+    font-size: clamp(2.25rem, 5vw, 4.25rem);
+    line-height: 1.02;
+    letter-spacing: -0.04em;
+    max-width: 18ch;
+  }
+  h3 {
+    font-weight: 600;
+    font-size: 1.125rem;
+    line-height: 1.4;
+  }
+  p {
+    margin: 0 0 1em;
+    max-width: var(--measure);
+    text-wrap: pretty;
+  }
+  a {
+    color: inherit;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+  a:hover {
+    color: var(--color-ok);
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  code,
+  .mono {
+    font: 400 0.875rem var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+  table {
+    border-collapse: collapse;
+  }
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}
+
+@layer components {
+  /* ---- frame, bands, section rhythm -------------------------------------------------------------------------------- */
+  .frame {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding-inline: var(--gutter);
+  }
+  /* a section is either plain (paper), tinted (paper-2) or inked (the one inverted panel) */
+  .s.tinted {
+    background: transparent;
+    border-block: 1px solid var(--color-rule);
+    padding-block: var(--band-pad);
+  }
+  .s.inked {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    padding-block: var(--band-pad);
+    --ctl-line: var(--color-on-ink-2);
+    --ctl-on-bg: var(--color-paper);
+    --ctl-on-fg: var(--color-ink);
+    --ctl-hover: #262b2e;
+    --focus-c: var(--color-on-ink-focus);
+  }
+  .s.inked :focus-visible {
+    outline-color: var(--color-on-ink-focus);
+  }
+  .s.inked a:hover {
+    color: var(--color-on-ink-ok);
+  }
+  /* the plain section that follows a band: the band edge is the divider, so no tick and less padding */
+  .tinted + .plain,
+  .inked + .plain {
+    padding-top: 0;
+  }
+  .tinted + .plain .divider,
+  .inked + .plain .divider {
+    display: none;
+  }
+  /* the tick as a divider: a hairline with one tall tick at its left, like the mark on a ruler */
+  .divider {
+    position: relative;
+    height: 14px;
+    margin-top: var(--sec-pad);
+    border-top: 1px solid var(--color-rule);
+  }
+  .divider::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: -1px;
+    width: 2px;
+    height: 14px;
+    background: var(--color-ink);
+  }
+
+  .sec {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 28px;
+  }
+  .tinted > .sec,
+  .inked > .sec {
+    padding-top: 0;
+  }
+  .sec > * {
+    grid-column: 1;
+    min-width: 0;
+  }
+  .sec > .note {
+    margin-top: 28px;
+    max-width: var(--measure);
+  }
+  @media (min-width: 61.25rem) {
+    .sec {
+      grid-template-columns: minmax(0, 1fr) var(--margin-col);
+      column-gap: 56px;
+    }
+    .sec > .note {
+      grid-column: 2;
+      grid-row: 1 / span 14;
+      align-self: start;
+      margin-top: 0.6rem;
+    }
+    /* wide sections: the note sits beside the headline and the body takes the whole width */
+    .sec-wide > .note {
+      grid-row: 1;
+    }
+    .sec-wide > .sec-body {
+      grid-column: 1 / -1;
+    }
+  }
+  .note {
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--color-ink-2);
+    border-top: 1px solid var(--color-rule);
+    padding-top: 10px;
+  }
+  .note p {
+    font-size: inherit;
+    margin-bottom: 0.6em;
+  }
+  .inked .note {
+    color: var(--color-on-ink-2);
+    border-top-color: var(--color-on-ink-rule);
+  }
+
+  /* ---- controls: real buttons, 44px targets ------------------------------------------------------------------------ */
+  .btn,
+  .chip,
+  .pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 18px;
+    border: 1px solid var(--ctl-line, var(--color-ink-2));
+    border-radius: 999px;
+    background: transparent;
+    text-decoration: none;
+    transition: background-color 150ms ease-out, scale 150ms ease-out;
+  }
+  .btn:hover:not(:disabled),
+  .chip:hover:not(:disabled) {
+    background: var(--ctl-hover, var(--color-paper-2));
+  }
+  .btn:active:not(:disabled),
+  .chip:active:not(:disabled) {
+    scale: 0.96;
+  }
+  .btn:disabled {
+    opacity: 0.5;
+  }
+  .btn-solid {
+    background: var(--ctl-on-bg, var(--color-ink));
+    color: var(--ctl-on-fg, var(--color-paper));
+    border-color: var(--ctl-on-bg, var(--color-ink));
+  }
+  .btn-solid:hover:not(:disabled) {
+    background: var(--ctl-on-bg, #2a3033);
+    opacity: 0.88;
+  }
+  /* toggle chip: a pressed chip is solid and carries a tick, so state is never colour alone */
+  .chip[aria-pressed="true"],
+  .chip[aria-checked="true"],
+  .chip[aria-current="step"] {
+    background: var(--ctl-on-bg, var(--color-ink));
+    color: var(--ctl-on-fg, var(--color-paper));
+    border-color: var(--ctl-on-bg, var(--color-ink));
+  }
+  /* sliding chips: the shared pill (Choice) draws the fill, so the chip itself stays clear and its tick sits above the pill */
+  .chip.chip-slide[aria-checked="true"] {
+    background: transparent;
+  }
+  .chip.chip-slide::after {
+    position: relative;
+  }
+  /* buttons that press with a spring (whileTap) must not also scale in CSS */
+  .btn-tap:active:not(:disabled) {
+    scale: 1;
+  }
+  .chip[aria-pressed="true"]::after,
+  .chip[aria-checked="true"]::after,
+  .chip[aria-current="step"]::after {
+    content: "";
+    width: 2px;
+    height: 14px;
+    background: currentColor;
+  }
+  .btn[aria-pressed="true"] {
+    background: var(--ctl-on-bg, var(--color-ink));
+    color: var(--ctl-on-fg, var(--color-paper));
+    border-color: var(--ctl-on-bg, var(--color-ink));
+  }
+  /* the tick as the focus marker: a short tick above the control, beside the real 2px ring */
+  :is(.btn, .chip, .pill, .seg-btn):focus-visible::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -11px;
+    width: 2px;
+    height: 7px;
+    background: var(--color-focus);
+  }
+  .inked :is(.btn, .chip, .pill, .seg-btn):focus-visible::before {
+    background: var(--color-on-ink-focus);
+  }
+  /* segmented control: one outlined pill with the selected segment drawn by a shared element */
+  .seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+    border: 1px solid var(--ctl-line, var(--color-ink-2));
+    border-radius: 999px;
+    padding: 3px;
+  }
+  .seg-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 20px;
+    border-radius: 999px;
+    transition: color 150ms ease-out;
+  }
+  .seg-btn[aria-checked="true"] {
+    color: var(--ctl-on-fg, var(--color-paper));
+  }
+  .seg-btn:not([aria-checked="true"]):hover {
+    background: var(--ctl-hover, var(--color-paper-2));
+  }
+
+  /* scrubber: a hairline track and a tick for the thumb (the tick motif again), 44px to grab */
+  .scrub {
+    appearance: none;
+    background: transparent;
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    cursor: pointer;
+  }
+  .scrub::-webkit-slider-runnable-track {
+    height: 1px;
+    background: var(--color-ink-2);
+  }
+  .scrub::-webkit-slider-thumb {
+    appearance: none;
+    width: 4px;
+    height: 28px;
+    margin-top: -14px;
+    border: 0;
+    border-radius: 0;
+    background: var(--color-ink);
+  }
+  .scrub::-moz-range-track {
+    height: 1px;
+    background: var(--color-ink-2);
+  }
+  .scrub::-moz-range-thumb {
+    width: 4px;
+    height: 28px;
+    border: 0;
+    border-radius: 0;
+    background: var(--color-ink);
+  }
+
+  /* verdict stamp: the one other orchestrated moment (the replay is the first) */
+  .stamp {
+    display: inline-block;
+    font-weight: 600;
+    font-size: 1.75rem;
+    letter-spacing: 0.01em;
+    padding: 6px 18px 5px;
+    border: 2px solid currentColor;
+    border-radius: 2px;
+    rotate: -1.5deg;
+  }
+  .stamp-press {
+    animation: press 280ms ease-out both;
+  }
+  @keyframes press {
+    from {
+      scale: 1.18;
+      opacity: 0;
+    }
+    to {
+      scale: 1;
+      opacity: 1;
+    }
+  }
+
+  /* display figures: a result that is a number is set large, with its label small */
+  .fig {
+    font-weight: 300;
+    font-size: clamp(4rem, 9vw, 8rem);
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+  }
+
+  /* loading state: five ticks, replaced when the app mounts (index.html) */
+  .boot {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 12px;
+    height: 70vh;
+    padding-bottom: 30vh;
+  }
+  .boot i {
+    display: block;
+    width: 2px;
+    height: 34px;
+    background: var(--color-ink-2);
+    animation: boot 1.2s ease-in-out infinite;
+  }
+  .boot i:nth-child(2) {
+    animation-delay: 0.12s;
+  }
+  .boot i:nth-child(3) {
+    animation-delay: 0.24s;
+  }
+  .boot i:nth-child(4) {
+    animation-delay: 0.36s;
+  }
+  .boot i:nth-child(5) {
+    animation-delay: 0.48s;
+  }
+  @keyframes boot {
+    0%,
+    100% {
+      opacity: 0.25;
+    }
+    40% {
+      opacity: 1;
+    }
+  }
+
+  /* scroll ruler: ticks every 16px, a taller tick per section, and a moving head (transform only) */
+  .ruler {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 40;
+    height: var(--ruler);
+    background-color: var(--color-paper);
+    border-bottom: 1px solid var(--color-rule);
+    pointer-events: none;
+  }
+  .ruler::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 5px;
+    background-image: repeating-linear-gradient(90deg, var(--color-rule) 0 1px, transparent 1px 16px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stamp-press,
+    .boot i {
+      animation: none;
+    }
+    .btn,
+    .chip,
+    .btn:active:not(:disabled),
+    .chip:active:not(:disabled) {
+      transition: none;
+      scale: 1;
+    }
+  }
+}
+
+/* ---- surfaces: three physical materials ---------------------------------------------------------------------------------
+   Ceramic is the default for every card and module, chrome for bezels, badges, plates and hardware controls, glass only for
+   floating HUDs, the sticky nav and inspector popovers (the only places a backdrop blur is allowed: it is re-composited over
+   whatever scrolls behind it, so it must stay small). */
+.surface-ceramic,
+.bento {
+  --mx: 50%;
+  --my: 0%;
+  --sheen: 0;
+  position: relative;
+  isolation: isolate;
+  border-radius: 20px;
+  background: #ffffff;
+  border: 1px solid rgb(0 0 0 / 0.07);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -8px rgb(0 0 0 / 0.07), inset 0 1px 0 #ffffff;
+}
+/* the cursor-tracking specular spotlight: --mx/--my are written once per frame by Bento.tsx */
+.surface-ceramic::after,
+.bento::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  opacity: var(--sheen);
+  transition: opacity 200ms ease-out;
+  background: radial-gradient(360px circle at var(--mx) var(--my), rgb(255 255 255 / 0.9), transparent 62%), radial-gradient(420px circle at var(--mx) var(--my), rgb(10 14 20 / 0.05), transparent 65%);
+}
+.surface-ceramic::before,
+.bento::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  opacity: var(--sheen);
+  transition: opacity 200ms ease-out;
+  background: radial-gradient(240px circle at var(--mx) var(--my), rgb(10 14 20 / 0.28), transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.bento-tilt {
+  will-change: transform;
+}
+
+.surface-chrome {
+  background: linear-gradient(135deg, #f4f4f6 0%, #ffffff 35%, #e2e4e9 50%, #f8f8fa 65%, #d8dce3 100%);
+  border: 1px solid #c8cdd6;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 10px 24px -10px rgb(0 0 0 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.9);
+}
+/* small chrome things: section badges, status pills, header plates */
+.badge-chrome {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 13px 4px;
+  border-radius: 999px;
+  font: 500 0.75rem/1 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #3b4148;
+  background: linear-gradient(135deg, #f4f4f6 0%, #ffffff 35%, #e2e4e9 50%, #f8f8fa 65%, #d8dce3 100%);
+  border: 1px solid #c8cdd6;
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.05), inset 0 1px 0 #ffffff;
+}
+.badge-chrome i {
+  display: inline-block;
+  width: 2px;
+  height: 11px;
+  background: var(--color-ink);
+}
+.plate-chrome {
+  border-radius: 14px 14px 6px 6px;
+  padding: 10px 16px;
+  background: linear-gradient(135deg, #f4f4f6 0%, #ffffff 35%, #e2e4e9 50%, #f8f8fa 65%, #d8dce3 100%);
+  border: 1px solid #c8cdd6;
+  box-shadow: inset 0 1px 0 #ffffff, 0 1px 2px rgb(0 0 0 / 0.06);
+}
+
+.surface-glass {
+  background: rgb(255 255 255 / 0.72);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid rgb(255 255 255 / 0.85);
+  box-shadow: 0 8px 28px -10px rgb(10 14 20 / 0.18), 0 1px 3px rgb(10 14 20 / 0.06);
+}
+
+/* a recessed, machined well: latency, pass rates, hashes */
+.well {
+  background: #f6f7f9;
+  border-radius: 12px;
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.05), inset 0 0 0 1px rgb(0 0 0 / 0.04);
+}
+/* the instrument screen inside a bezel */
+.well-screen {
+  background: radial-gradient(120% 90% at 50% 0%, #ffffff 0%, #f1f2f5 70%, #e8eaee 100%);
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.1), inset 0 0 0 1px rgb(0 0 0 / 0.06);
+}
+
+/* ---- display type for the hero headline ---------------------------------------------------------------------------- */
+.display-hero {
+  font-weight: 300;
+  font-size: clamp(2.75rem, 6vw, 5.25rem);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+}
+
+@media (forced-colors: active) {
+  .surface-ceramic,
+  .bento,
+  .surface-chrome,
+  .surface-glass {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+}
+
+/* hairline list used for sequences and limits */
+.hair > li {
+  border-top: 1px solid var(--color-rule);
+}
+.hair > li:last-child {
+  border-bottom: 1px solid var(--color-rule);
+}
+
+
+/* Lenis: the browser's own smooth scrolling would fight it */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
+/* PrecisionCursor: decorative follower, never intercepts the pointer */
+.precision-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 60;
+  pointer-events: none;
+  transition: opacity 150ms ease-out;
+}
+.precision-ring,
+.precision-pill {
+  position: absolute;
+  display: block;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.precision-ring {
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--color-ink);
+  border-radius: 999px;
+}
+.precision-pill {
+  padding: 6px 12px 5px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  border: 1px solid var(--color-ink);
+  font: 500 0.75rem/1 var(--font-mono);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.precision-pill-ink {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border-color: var(--color-paper);
+}
+
+/* the physical key switch on each keycard: it sits down when pressed (transform and shadow only) */
+.keycap {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #ffffff, #e6e8ec);
+  border: 1px solid #c8cdd6;
+  box-shadow: 0 4px 0 #b9bfc9, 0 6px 8px -2px rgb(0 0 0 / 0.18), inset 0 1px 0 #ffffff;
+  transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+}
+.keycap-down {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #b9bfc9, 0 2px 3px -1px rgb(0 0 0 / 0.2), inset 0 1px 0 #ffffff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .keycap {
+    transition: none;
+  }
+}
+
+/* reduced motion: no spotlight fades, no tilt will-change layer, no keycap travel */
+@media (prefers-reduced-motion: reduce) {
+  .surface-ceramic::before,
+  .surface-ceramic::after,
+  .bento::before,
+  .bento::after {
+    transition: none;
+  }
+  .bento-tilt {
+    will-change: auto;
+  }
+  .surface-ceramic,
+  .surface-glass,
+  .surface-chrome {
+    transition: none;
+  }
+}

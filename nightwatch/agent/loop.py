@@ -18,7 +18,7 @@ from nightwatch.replay.sqlio import Sql, lit
 from . import probes, reasoning
 from .provider import Provider
 
-NAMES = ("healthy", "v2", "v1r", "v2fix", "v1ok", "v3", "v4")
+NAMES = ("healthy", "v2", "v1r", "v2fix", "v1ok", "v3", "v4", "v6", "v5p5", "v5p10", "v5p30", "v5p60", "v5p100", "v5s60", "v5s250")
 IMAGE_NAME = {ids.release_image(n): n for n in NAMES}
 
 

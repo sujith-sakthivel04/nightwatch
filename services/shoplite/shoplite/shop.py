@@ -134,6 +134,10 @@ def create_shop_app(env: Mapping[str, str], store: Store) -> Starlette:
         ctx = tracing.current()
         if release.flaky_pct and int(hashlib.sha256(rid.encode()).hexdigest()[:8], 16) % 100 < release.flaky_pct:
             return JSONResponse({"error": "internal"}, status_code=500)
+        if release.delay_ms:
+            await asyncio.sleep(release.delay_ms / 1000)
+        if release.flaky_pm and int(hashlib.sha256(rid.encode()).hexdigest()[8:16], 16) % 1000 < release.flaky_pm:
+            return JSONResponse({"error": "internal"}, status_code=500)
         basket = [{"sku": s, "qty": q} for s, q in items] + ([{"discount": code}] if code else [])
         try:
             if any(not 1 <= q <= 99 for _, q in items):

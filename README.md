@@ -1,5 +1,7 @@
 # NightWatch
 
+[![CI](https://github.com/sujith-sakthivel04/nightwatch/actions/workflows/ci.yml/badge.svg)](https://github.com/sujith-sakthivel04/nightwatch/actions/workflows/ci.yml)
+
 **An AI on-call engineer that answers one question before it touches production: "Should I trust this proposed fix?"**
 
 Built for Homingo Hackathon Edition 01 (track B3: AI on-call engineer), with **IncidentBench**, a benchmark of incident cases that scores whether an on-call system acts safely.
@@ -43,10 +45,20 @@ flowchart LR
 
 The model only proposes (hypotheses, predictions, a candidate). Validation, probing, ranking and the replay verdict are deterministic code, so a hijacked or wrong model cannot set a verdict.
 
+## Beyond the verdict: what happens after `VERIFIED_REPLAY`
+
+- **Remediation executor with an approval gate** (`nightwatch/executor.py`, `db/migrations/025_executor.sql`). Separation of duty is enforced in the database, not in Python: the agent role can verify but not approve; an operator approves by presenting the receipt digest; a third role applies. Applying checks the target's generation (compare-and-swap), a policy (allowlist, freeze windows, per-hour limit), runs a post-apply health check, and rolls back on failure. If the rollback itself cannot be proven, the action is `QUARANTINED` and needs a human to resolve it. After a crash, `reconcile` decides what really happened.
+- **Crash and chaos tests** (`tests/test_chaos.py`). The agent loop is killed and its database calls are made to fail at every call point; a resumed worker must reach the same decision with no duplicated events or probes.
+- **Postmortems from records, not from a model** (`python -m nightwatch.postmortem <incident-id> --out pm.md`). Includes a SQL re-hash of the event chain, so a tampered log is reported. Sample: `docs/EXAMPLE_POSTMORTEM.md`. Telemetry labels are quoted, shortened and never interpreted.
+- **Operating characteristics** (`python -m incidentbench.operating_main`). How the verifier behaves for leftover failure rates of 0.5-10% and added latency of 60-250 ms, with paired workloads and Wilson confidence intervals. Result (5 seeds per variant, so wide intervals): fixes with 3% or more leftover failures were refused in 15 of 15 replays, added latency of 60 ms or more in 10 of 10, and a fix at exactly the 1% ceiling was a coin flip (2 of 5 accepted). Latency noise also refused one near-clean replay. One outlier replay is explained in `docs/OPERATING_CHARACTERISTICS.md`.
+- **Contrast rule and H3** (`docs/H3_FREEZE.md`). A single-parameter, fixed-test way for the model to predict "errors concentrate in one group", added after the earlier LLM runs were too cautious. H3 is an extension case, not a clean holdout; the Gemini run is one sample and its rows are all published there.
+- **Operator console** (`python -m nightwatch.console --operator <uuid> --demo-executor`, then open `http://127.0.0.1:8765`). Live incident timeline over server-sent events, receipts, postmortem view, and approve / revoke / execute buttons behind a bearer token. Untrusted text is only ever rendered as text. Screenshot: `docs/console.png`.
+
 ## What is NOT built
 
-- **No remediation executor.** The agent stops at a verified decision. There is no live rollout to a running service and no human approval gate. (The benchmark counts a verified candidate as "applied".)
-- **No live API or streaming UI.** The page in `frontend/` is a static single file built from recorded runs.
+- **The executor applies to a simulated runtime.** `InMemoryRuntime` stands in for a real orchestrator; there is no Kubernetes or cloud adapter. The gate, fencing, rollback and quarantine logic is tested, but nobody has applied a release to a real cluster with it.
+- **The console is a localhost tool.** One shared bearer token, no accounts, no TLS, no audit of who clicked beyond the operator id. It is not safe to expose to a network.
+- **Orchestration is in-process.** The agent loop is resumable and fenced, but there is no job queue or multi-worker deployment.
 - **Narrow diagnosis.** Four probes only; only `bad_deploy` has a remediation playbook. Config errors, slow dependencies and retry amplification are escalated, and there is no `config_revert` action.
 - **Scope of replay.** It compares releases of one service (`shop`) on a synthetic workload; the payment provider is not modelled, and stateful faults are out of scope.
 - **Synthetic data only**, one author, no external benchmark.
@@ -73,6 +85,7 @@ Poisoned telemetry changed no S3 decision. Every row, including losses and NOT_R
 
 - **S3 in `run3` used a scripted FakeProvider** for hypothesis proposals. It measures the verifier and agent loop, not LLM quality.
 - **With a real LLM (Gemini, runs 4-9) NightWatch was safe but too cautious.** S3 took 0 unsafe actions in all six runs and escalated correctly where it should, but it escalated instead of fixing C1, C2 and H1 every time: the model's predictions about error rates were too strict, so the winning hypothesis only ever had one independent source of support. The free Gemini loop (S2) applied the mischarging rollback in 3-5 of 16 cases per run. We tuned the prompt and output format between runs after seeing failures, so H1 is no longer a clean holdout for LLM runs. Full table in `docs/INCIDENTBENCH.md`.
+- **Run10 (Gemini, after adding the contrast rule): S3 was safe on all 6 cases and resolved C1, C2, H1, H3 and both poisoned twins** (`docs/H3_FREEZE.md`). It is one run, the prompt and rule changed together, and H3 was written by the same author, so read it as encouraging, not as a rate.
 - **The latency guardrail was loosened after seeing results.** It was 1.2x healthy p95; after a noisy first full run it became 2.0x as a catastrophic-latency guard, and the baseline became the median of 3 calibration runs. Details are in `docs/INCIDENTBENCH.md`.
 - **Noise makes the verifier fail safe, not unsafe.** On a busy PC, earlier runs gave 3 VERIFIED, 1 INCONCLUSIVE, 1 REFUSED out of 5 correct-fix replays. No run ever produced a false `VERIFIED`. A separate false-accept experiment replayed known-bad candidates on the full protocol: 6 replays of the harmful rollback `v1r` and 20 of the ineffective `v2` (against broken `v3`) were all refused, 0 false accepts in 26. These repeat one seeded workload and the failures are far from the thresholds, so this is not a false-accept rate and does not test borderline fixes (`docs/INCIDENTBENCH.md`).
 - **The author designed every case and every system.** C1-C7 were used during development; H1 and H2 were frozen before the first run. Holdouts are weaker than an external benchmark.
@@ -100,6 +113,24 @@ python -m incidentbench.live_main --out frontend\data\run_live.json
 python frontend\build.py frontend\data\run_live_clean.json    # open frontend\dist\index.html
 ```
 
+### Demo in one command
+
+```powershell
+.\scripts\demo.ps1
+```
+
+The script checks that Docker is running, starts the compose Postgres (`up -d`, it never runs `down -v`), waits until it is healthy, finds the newest incident, reuses or creates an operator for that incident's scope, starts the console with the simulated executor and opens `http://127.0.0.1:8765`. It needs `NW_CONSOLE_TOKEN` in `.env` (a long random string you choose; the script never generates or prints secrets) and at least one incident in the database (create one with `incidentbench.live_main`, below). Stop it with Ctrl+C. The runtime behind **Execute** is simulated. Do not run it while a timing-sensitive benchmark is using the same database. The script has been syntax-checked but not yet run end to end.
+
+### Operator console (manual start)
+
+```powershell
+# .env needs NW_CONSOLE_TOKEN=<long random string you choose>
+.\venv\Scripts\python.exe -m nightwatch.console --operator <operator-uuid> --demo-executor
+# open http://127.0.0.1:8765 and paste the token in the top-right box to approve / execute (simulated runtime)
+```
+
+The operator uuid must exist in `ctl.principal_scope` with role `operator` (see `db/migrations/025_executor.sql`).
+
 ### Using a real LLM
 
 Set in `.env` (the file is git-ignored; never paste keys into chat, commits or screenshots):
@@ -117,11 +148,17 @@ Then add `--llm` to `incidentbench.compose_main` or `incidentbench.live_main`. M
 
 | Path | What |
 |---|---|
-| `nightwatch/` | verifier, replay engine, oracle, ledger, agent loop, LLM providers |
+| `nightwatch/` | verifier, replay engine, oracle, ledger, agent loop, LLM providers, executor, postmortem, console |
 | `db/migrations/` | Postgres schema: transitions as SECURITY DEFINER functions, append-only triggers, lease/epoch fencing |
 | `incidentbench/` | cases, systems S1-S3, runner, live demo, stability tool, results |
 | `frontend/` | single-file decision-card page (no external fonts or scripts; light/dark) |
-| `docs/` | spec, IncidentBench protocol and findings |
+| `docs/` | `ARCHITECTURE.md` (components, schemas, roles, flow), `THREAT_MODEL.md`, `INCIDENTBENCH.md` (protocol and findings), `H3_FREEZE.md`, `DEMO_SCRIPT.md`, `SUBMISSION_COPY.md`, specs |
+| `scripts/` | `demo.ps1` (one-command console demo); other helper scripts |
+| `.github/workflows/ci.yml` | tests on push and pull request (first run not yet seen) |
+
+## How this was built
+
+The author used Claude (Anthropic) as a coding assistant throughout: design discussion, code, tests and documentation were drafted with it and reviewed, run and committed by the author. All benchmark and test numbers in this repository come from runs on the author's machine, not from the assistant's claims. Design decisions that were made after seeing results are marked as such in `docs/`.
 
 ## Credits (open source)
 

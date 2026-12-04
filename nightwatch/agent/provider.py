@@ -15,8 +15,12 @@ def _p(probe, params, rule, expected, necessary):
 
 
 class FakeProvider:
-    def __init__(self) -> None:
+    """grammar="threshold" (default, the frozen headline behaviour) uses the concentrated rule; "contrast" uses the single-parameter contrast rule."""
+
+    def __init__(self, grammar: str = "threshold") -> None:
+        assert grammar in ("threshold", "contrast")
         self.calls: list[tuple[str, dict]] = []
+        self.grammar = grammar
 
     def complete(self, task: str, payload: dict) -> str:
         self.calls.append((task, payload))
@@ -24,8 +28,10 @@ class FakeProvider:
             return json.dumps({"hypotheses": [
                 {"id": "h1", "category": "bad_deploy", "subject": "shop", "claim": "The latest release introduced a defect that fails a subset of requests.",
                  "predictions": [_p("deploys_between", {"kind": "deploy"}, "exists", {}, True),
-                                 _p("error_concentration", {"key": "code"}, "concentrated", {"hi": 0.5, "lo": 0.05}, False),
-                                 _p("error_concentration", {"key": "release"}, "concentrated", {"hi": 0.2, "lo": 0.05}, False)]},
+                                 *([_p("error_concentration", {"key": "code"}, "contrast", {"gap": 0.3}, False),
+                                    _p("error_concentration", {"key": "release"}, "contrast", {"gap": 0.05}, False)] if self.grammar == "contrast" else
+                                   [_p("error_concentration", {"key": "code"}, "concentrated", {"hi": 0.5, "lo": 0.05}, False),
+                                    _p("error_concentration", {"key": "release"}, "concentrated", {"hi": 0.2, "lo": 0.05}, False)])]},
                 {"id": "h2", "category": "config_error", "subject": "shop", "claim": "A configuration change shortly before onset caused the failures.",
                  "predictions": [_p("deploys_between", {"kind": "config"}, "exists", {}, True)]},
                 {"id": "h3", "category": "slow_dependency", "subject": "shop", "claim": "A slow dependency is inflating latency and causing failures.",
@@ -59,6 +65,9 @@ class AnthropicProvider:
             "The prediction holds only if the worst group's error rate is >= hi AND the best group's error rate is <= lo. "
             "hi is a rate, not a share of all errors: a release that fails a fraction of its requests has a rate far below 1, so set hi "
             "only as high as you would need to call the groups clearly different (use ~1 only if you expect total failure) ; "
+            "error_concentration {key:code|release} contrast with expected {gap: number 0.05..1}: the prediction holds when the worst group's "
+            "error rate exceeds the pooled error rate of all other groups by at least gap AND the difference is statistically clear "
+            "(a fixed test, you do not choose it). Prefer contrast when you expect a mild effect (a gap of 0.05-0.3); "
             "latency_window {} p95_ratio_ge {ratio:1.2..20} ; attempt_amplification {} share_ge {share:0.01..1}. "
             "One hypothesis per category at most. necessary=true only for a claim the hypothesis cannot be true without. "
             "How evidence is judged: a hypothesis is accepted only if every other hypothesis is eliminated AND it is supported by "

@@ -19,6 +19,8 @@ class Release:
     table: str        # "full" | "v2"
     rounding: str     # "total" (correct) | "per_line" (charges a different amount on some baskets, HTTP stays 200)
     flaky_pct: int = 0  # deterministic by request id: this % of requests fail with HTTP 500 regardless of basket
+    flaky_pm: int = 0   # same, in parts per thousand (finer than flaky_pct; used by the operating-characteristics study)
+    delay_ms: int = 0   # extra latency added to every checkout (a correct but slow release)
 
 
 RELEASES = {
@@ -29,6 +31,15 @@ RELEASES = {
     "v1ok": Release("v1ok", "full", "total"),      # an earlier release that was simply correct (clean rollback target)
     "v3": Release("v3", "v2", "total"),            # a later build with the same dropped-codes defect as v2
     "v4": Release("v4", "full", "total", flaky_pct=30),  # a different defect: 30% of requests fail whatever they contain
+    "v6": Release("v6", "full", "total", flaky_pct=10),  # H3: a mild defect: 10% of requests fail whatever they contain
+    # Operating-characteristics study (docs/OPERATING_CHARACTERISTICS.md): the dropped-codes defect is FIXED, plus one extra defect.
+    "v5p5": Release("v5p5", "full", "total", flaky_pm=5),        # 0.5% of requests fail
+    "v5p10": Release("v5p10", "full", "total", flaky_pm=10),     # 1%   (exactly the verifier's failure ceiling)
+    "v5p30": Release("v5p30", "full", "total", flaky_pm=30),     # 3%
+    "v5p60": Release("v5p60", "full", "total", flaky_pm=60),     # 6%
+    "v5p100": Release("v5p100", "full", "total", flaky_pm=100),  # 10%
+    "v5s60": Release("v5s60", "full", "total", delay_ms=60),     # correct, +60 ms per checkout
+    "v5s250": Release("v5s250", "full", "total", delay_ms=250),  # correct, +250 ms per checkout
 }
 
 

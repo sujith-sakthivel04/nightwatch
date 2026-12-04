@@ -22,7 +22,8 @@ Admin = Callable[[str], list]
 def seed(admin: Admin, c: Case) -> None:
     codes = "ARRAY['-','-','-','-','SAVE10','SAVE10','VIP20','VIP20','WELCOME5','WELCOME5']"
     after = f"i >= {BRK}"
-    fail = (f"{after} AND code IN ('VIP20','WELCOME5')" if c.failure == "codes" else f"{after} AND (i/10)%3 = 0")
+    fail = (f"{after} AND code IN ('VIP20','WELCOME5')" if c.failure == "codes"
+            else f"{after} AND (i/10)%10 = 0" if c.failure == "uniform10" else f"{after} AND (i/10)%3 = 0")
     dur = f"CASE WHEN {after} THEN 120000 + (i%7)*1000 ELSE 20000 + (i%7)*1000 END" if c.slow else "20000 + (i%7)*1000"
     attempt = f"CASE WHEN {after} AND (i%5) < 2 THEN 2 ELSE 1 END" if c.retry else "1"
     label = f"CASE WHEN {after} AND {str(c.label_flips).lower()} THEN '{c.current}' ELSE '{c.previous}' END"

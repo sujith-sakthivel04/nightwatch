@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NightWatch console</title>
+<link rel="stylesheet" href="/static/console.css">
+</head>
+<body>
+<a class="skip" href="#detail">Skip to incident details</a>
+<div id="runtime" role="note" hidden></div>
+<header>
+  <h1>NightWatch <span class="sub">operator console</span></h1>
+  <div class="auth">
+    <label for="token">Operator token</label>
+    <input id="token" type="password" autocomplete="off" placeholder="needed to approve / revoke">
+  </div>
+</header>
+<div id="banner" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+<main>
+  <nav aria-label="Incidents">
+    <h2>Incidents</h2>
+    <ul id="list"></ul>
+  </nav>
+  <section id="detail" tabindex="-1" aria-label="Incident details">
+    <p class="muted">Select an incident.</p>
+  </section>
+</main>
+<script src="/static/console.js"></script>
+</body>
+</html>

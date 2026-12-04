@@ -22,6 +22,8 @@ services:
       - ./db/migrations/023_agent.sql:/docker-entrypoint-initdb.d/23_agent.sql:ro
       - ./db/migrations/024_more_releases.sql:/docker-entrypoint-initdb.d/24_more_releases.sql:ro
       - ./db/migrations/025_executor.sql:/docker-entrypoint-initdb.d/25_executor.sql:ro
+      - ./db/migrations/026_study_releases.sql:/docker-entrypoint-initdb.d/26_study_releases.sql:ro
+      - ./db/migrations/027_h3_release.sql:/docker-entrypoint-initdb.d/27_h3_release.sql:ro
       - ./deploy/90_master_roles.sh:/docker-entrypoint-initdb.d/90_roles.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d nightwatch"]

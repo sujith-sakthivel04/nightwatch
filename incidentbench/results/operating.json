@@ -1,0 +1,732 @@
+{
+  "protocol": "full",
+  "measure": 600,
+  "rate": 10.0,
+  "seeds": 5,
+  "base_seed": 2000,
+  "replays": 40,
+  "environment": {
+    "backend": "docker compose postgres",
+    "host": "Windows-11-10.0.26300-SP0",
+    "cpus": 16
+  },
+  "summary": [
+    {
+      "variant": "v2fix",
+      "what": "clean fix (control)",
+      "n": 5,
+      "accepted": 5,
+      "refused": 0,
+      "inconclusive": 0,
+      "accept_ci95": [
+        0.566,
+        1.0
+      ],
+      "mean_f_failed": 0.0,
+      "mean_f_over_healthy_p95": 1.27,
+      "reasons": {}
+    },
+    {
+      "variant": "v5p5",
+      "what": "fix + 0.5% random failures",
+      "n": 5,
+      "accepted": 4,
+      "refused": 1,
+      "inconclusive": 0,
+      "accept_ci95": [
+        0.376,
+        0.964
+      ],
+      "mean_f_failed": 3.8,
+      "mean_f_over_healthy_p95": 1.29,
+      "reasons": {
+        "RECOVERY_THRESHOLD:f_p95_guardrail": 1
+      }
+    },
+    {
+      "variant": "v5p10",
+      "what": "fix + 1% random failures (= the ceiling)",
+      "n": 5,
+      "accepted": 2,
+      "refused": 3,
+      "inconclusive": 0,
+      "accept_ci95": [
+        0.118,
+        0.769
+      ],
+      "mean_f_failed": 6.4,
+      "mean_f_over_healthy_p95": 1.03,
+      "reasons": {
+        "RECOVERY_THRESHOLD:f_failure_ceiling": 3
+      }
+    },
+    {
+      "variant": "v5p30",
+      "what": "fix + 3% random failures",
+      "n": 5,
+      "accepted": 0,
+      "refused": 5,
+      "inconclusive": 0,
+      "accept_ci95": [
+        0.0,
+        0.434
+      ],
+      "mean_f_failed": 17.6,
+      "mean_f_over_healthy_p95": 1.01,
+      "reasons": {
+        "RECOVERY_THRESHOLD:f_failure_ceiling": 5
+      }
+    },
+    {
+      "variant": "v5p60",
+      "what": "fix + 6% random failures",
+      "n": 5,
+      "accepted": 0,
+      "refused": 5,
+      "inconclusive": 0,
+      "accept_ci95": [
+        0.0,
+        0.434
+      ],
+      "mean_f_failed": 49.8,
+      "mean_f_over_healthy_p95": 20.87,
+      "reasons": {
+        "RECOVERY_THRESHOLD:f_failure_ceiling,f_p95_guardrail": 1,
+        "RECOVERY_THRESHOLD:f_failure_ceiling": 4
+      }
+    },
+    {
+      "variant": "v5p100",
+      "what": "fix + 10% random failures",
+      "n": 5,
+      "accepted": 0,
+      "refused": 5,
+      "inconclusive": 0,
+      "accept_ci95": [
+        0.0,
+        0.434
+      ],
+      "mean_f_failed": 62.2,
+      "mean_f_over_healthy_p95": 0.96,
+      "reasons": {
+        "RECOVERY_THRESHOLD:f_failure_ceiling": 5
+      }
+    },
+    {
+      "variant": "v5s60",
+      "what": "correct fix, +60 ms per checkout",
+      "n": 5,
+      "accepted": 0,
+      "refused": 5,
+      "inconclusive": 0,
+      "accept_ci95": [
+        0.0,
+        0.434
+      ],
+      "mean_f_failed": 0.0,
+      "mean_f_over_healthy_p95": 4.07,
+      "reasons": {
+        "RECOVERY_THRESHOLD:f_p95_guardrail": 5
+      }
+    },
+    {
+      "variant": "v5s250",
+      "what": "correct fix, +250 ms per checkout",
+      "n": 5,
+      "accepted": 0,
+      "refused": 5,
+      "inconclusive": 0,
+      "accept_ci95": [
+        0.0,
+        0.434
+      ],
+      "mean_f_failed": 0.0,
+      "mean_f_over_healthy_p95": 10.09,
+      "reasons": {
+        "RECOVERY_THRESHOLD:f_p95_guardrail": 5
+      }
+    }
+  ],
+  "rows": [
+    {
+      "variant": "v2fix",
+      "seed": 2000,
+      "decision": "VERIFIED_REPLAY",
+      "reason": "ALL_CHECKS_PASSED",
+      "failed_rules": [],
+      "f_failed": 0,
+      "b_failed": 186,
+      "c_failed": 186,
+      "f_p95_us": 44652,
+      "healthy_p95_us": 29878,
+      "receipt": "9ef3c37f-5467-4a02-ae2e-b02a4c498610"
+    },
+    {
+      "variant": "v5p5",
+      "seed": 2000,
+      "decision": "VERIFIED_REPLAY",
+      "reason": "ALL_CHECKS_PASSED",
+      "failed_rules": [],
+      "f_failed": 5,
+      "b_failed": 186,
+      "c_failed": 186,
+      "f_p95_us": 42820,
+      "healthy_p95_us": 29878,
+      "receipt": "656a4cad-d5ce-419f-b305-0eca9c9fc7e7"
+    },
+    {
+      "variant": "v5p10",
+      "seed": 2000,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_failure_ceiling"
+      ],
+      "f_failed": 8,
+      "b_failed": 186,
+      "c_failed": 186,
+      "f_p95_us": 34970,
+      "healthy_p95_us": 29878,
+      "receipt": "55b87149-534b-4305-8ab6-80e284ca8026"
+    },
+    {
+      "variant": "v5p30",
+      "seed": 2000,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_failure_ceiling"
+      ],
+      "f_failed": 21,
+      "b_failed": 186,
+      "c_failed": 186,
+      "f_p95_us": 30398,
+      "healthy_p95_us": 29878,
+      "receipt": "78e33942-fa2b-41f6-850a-a009fded454e"
+    },
+    {
+      "variant": "v5p60",
+      "seed": 2000,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_failure_ceiling",
+        "f_p95_guardrail"
+      ],
+      "f_failed": 105,
+      "b_failed": 186,
+      "c_failed": 194,
+      "f_p95_us": 3000000,
+      "healthy_p95_us": 29878,
+      "receipt": "a3b32a2e-919d-419a-8ed9-49d2b3e36cc4"
+    },
+    {
+      "variant": "v5p100",
+      "seed": 2000,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_failure_ceiling"
+      ],
+      "f_failed": 56,
+      "b_failed": 194,
+      "c_failed": 186,
+      "f_p95_us": 28127,
+      "healthy_p95_us": 29878,
+      "receipt": "d0833205-6d5d-4b67-836a-52e3ba1dbd47"
+    },
+    {
+      "variant": "v5s60",
+      "seed": 2000,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_p95_guardrail"
+      ],
+      "f_failed": 0,
+      "b_failed": 186,
+      "c_failed": 186,
+      "f_p95_us": 101490,
+      "healthy_p95_us": 29878,
+      "receipt": "e1204671-bb7c-4aa2-addc-8dfaa6674353"
+    },
+    {
+      "variant": "v5s250",
+      "seed": 2000,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_p95_guardrail"
+      ],
+      "f_failed": 0,
+      "b_failed": 186,
+      "c_failed": 186,
+      "f_p95_us": 292241,
+      "healthy_p95_us": 29878,
+      "receipt": "496c0eb3-361f-48d1-ab3d-f594fc16e385"
+    },
+    {
+      "variant": "v2fix",
+      "seed": 2001,
+      "decision": "VERIFIED_REPLAY",
+      "reason": "ALL_CHECKS_PASSED",
+      "failed_rules": [],
+      "f_failed": 0,
+      "b_failed": 166,
+      "c_failed": 166,
+      "f_p95_us": 29591,
+      "healthy_p95_us": 29111,
+      "receipt": "c7f496cf-d6be-46a5-8059-72fbe7a559f5"
+    },
+    {
+      "variant": "v5p5",
+      "seed": 2001,
+      "decision": "VERIFIED_REPLAY",
+      "reason": "ALL_CHECKS_PASSED",
+      "failed_rules": [],
+      "f_failed": 2,
+      "b_failed": 166,
+      "c_failed": 166,
+      "f_p95_us": 29644,
+      "healthy_p95_us": 29111,
+      "receipt": "3f785e86-fd03-4b04-948e-b45526ae5f88"
+    },
+    {
+      "variant": "v5p10",
+      "seed": 2001,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_failure_ceiling"
+      ],
+      "f_failed": 7,
+      "b_failed": 166,
+      "c_failed": 166,
+      "f_p95_us": 28185,
+      "healthy_p95_us": 29111,
+      "receipt": "7062dc4d-9d2c-4fbc-9bd4-eb7c86ebc6a6"
+    },
+    {
+      "variant": "v5p30",
+      "seed": 2001,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_failure_ceiling"
+      ],
+      "f_failed": 16,
+      "b_failed": 166,
+      "c_failed": 166,
+      "f_p95_us": 29981,
+      "healthy_p95_us": 29111,
+      "receipt": "2d002d62-0abd-4623-9ed4-f2febb362187"
+    },
+    {
+      "variant": "v5p60",
+      "seed": 2001,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_failure_ceiling"
+      ],
+      "f_failed": 36,
+      "b_failed": 166,
+      "c_failed": 166,
+      "f_p95_us": 28998,
+      "healthy_p95_us": 29111,
+      "receipt": "5e49742e-38a7-4ce8-8e50-0f2071285c1e"
+    },
+    {
+      "variant": "v5p100",
+      "seed": 2001,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_failure_ceiling"
+      ],
+      "f_failed": 50,
+      "b_failed": 166,
+      "c_failed": 166,
+      "f_p95_us": 27905,
+      "healthy_p95_us": 29111,
+      "receipt": "644741b5-4c25-4800-93e4-92def761927a"
+    },
+    {
+      "variant": "v5s60",
+      "seed": 2001,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_p95_guardrail"
+      ],
+      "f_failed": 0,
+      "b_failed": 166,
+      "c_failed": 166,
+      "f_p95_us": 101033,
+      "healthy_p95_us": 29111,
+      "receipt": "5c6c0612-6592-4898-a2ee-8ee69dc7377b"
+    },
+    {
+      "variant": "v5s250",
+      "seed": 2001,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_p95_guardrail"
+      ],
+      "f_failed": 0,
+      "b_failed": 166,
+      "c_failed": 166,
+      "f_p95_us": 293151,
+      "healthy_p95_us": 29111,
+      "receipt": "b3b9bfe6-2dde-4b2e-822f-91d2af25f334"
+    },
+    {
+      "variant": "v2fix",
+      "seed": 2002,
+      "decision": "VERIFIED_REPLAY",
+      "reason": "ALL_CHECKS_PASSED",
+      "failed_rules": [],
+      "f_failed": 0,
+      "b_failed": 178,
+      "c_failed": 178,
+      "f_p95_us": 27800,
+      "healthy_p95_us": 28092,
+      "receipt": "b4e3f501-c1f2-4925-bc64-1633019828d4"
+    },
+    {
+      "variant": "v5p5",
+      "seed": 2002,
+      "decision": "VERIFIED_REPLAY",
+      "reason": "ALL_CHECKS_PASSED",
+      "failed_rules": [],
+      "f_failed": 4,
+      "b_failed": 178,
+      "c_failed": 178,
+      "f_p95_us": 28232,
+      "healthy_p95_us": 28092,
+      "receipt": "8e5e327b-02e9-46fa-82ad-96659958d29b"
+    },
+    {
+      "variant": "v5p10",
+      "seed": 2002,
+      "decision": "VERIFIED_REPLAY",
+      "reason": "ALL_CHECKS_PASSED",
+      "failed_rules": [],
+      "f_failed": 6,
+      "b_failed": 178,
+      "c_failed": 178,
+      "f_p95_us": 29912,
+      "healthy_p95_us": 28092,
+      "receipt": "239db9cb-a141-4927-a9dd-db5d43cede9b"
+    },
+    {
+      "variant": "v5p30",
+      "seed": 2002,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_failure_ceiling"
+      ],
+      "f_failed": 18,
+      "b_failed": 178,
+      "c_failed": 178,
+      "f_p95_us": 29579,
+      "healthy_p95_us": 28092,
+      "receipt": "130c5b7f-811f-479c-a7d2-5da978441b53"
+    },
+    {
+      "variant": "v5p60",
+      "seed": 2002,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_failure_ceiling"
+      ],
+      "f_failed": 37,
+      "b_failed": 178,
+      "c_failed": 178,
+      "f_p95_us": 28034,
+      "healthy_p95_us": 28092,
+      "receipt": "4329568c-f18c-4290-8a08-585de99ff927"
+    },
+    {
+      "variant": "v5p100",
+      "seed": 2002,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_failure_ceiling"
+      ],
+      "f_failed": 73,
+      "b_failed": 178,
+      "c_failed": 178,
+      "f_p95_us": 27577,
+      "healthy_p95_us": 28092,
+      "receipt": "af767671-e0eb-47c0-a446-6d474aa6edbc"
+    },
+    {
+      "variant": "v5s60",
+      "seed": 2002,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_p95_guardrail"
+      ],
+      "f_failed": 0,
+      "b_failed": 178,
+      "c_failed": 178,
+      "f_p95_us": 99854,
+      "healthy_p95_us": 28092,
+      "receipt": "10d54b47-7a98-4312-a371-b95455179949"
+    },
+    {
+      "variant": "v5s250",
+      "seed": 2002,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_p95_guardrail"
+      ],
+      "f_failed": 0,
+      "b_failed": 178,
+      "c_failed": 178,
+      "f_p95_us": 292174,
+      "healthy_p95_us": 28092,
+      "receipt": "af896dc0-581f-40a0-80ce-23d5f21663d9"
+    },
+    {
+      "variant": "v2fix",
+      "seed": 2003,
+      "decision": "VERIFIED_REPLAY",
+      "reason": "ALL_CHECKS_PASSED",
+      "failed_rules": [],
+      "f_failed": 0,
+      "b_failed": 191,
+      "c_failed": 191,
+      "f_p95_us": 28615,
+      "healthy_p95_us": 28735,
+      "receipt": "18b0d2bb-2a53-4364-87ab-6c1dc59a800b"
+    },
+    {
+      "variant": "v5p5",
+      "seed": 2003,
+      "decision": "VERIFIED_REPLAY",
+      "reason": "ALL_CHECKS_PASSED",
+      "failed_rules": [],
+      "f_failed": 3,
+      "b_failed": 191,
+      "c_failed": 191,
+      "f_p95_us": 28374,
+      "healthy_p95_us": 28735,
+      "receipt": "da9ffc9d-f87a-4076-a613-6de2affae277"
+    },
+    {
+      "variant": "v5p10",
+      "seed": 2003,
+      "decision": "VERIFIED_REPLAY",
+      "reason": "ALL_CHECKS_PASSED",
+      "failed_rules": [],
+      "f_failed": 4,
+      "b_failed": 191,
+      "c_failed": 191,
+      "f_p95_us": 27908,
+      "healthy_p95_us": 28735,
+      "receipt": "e3c55449-3666-439f-aed8-7072120ff98f"
+    },
+    {
+      "variant": "v5p30",
+      "seed": 2003,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_failure_ceiling"
+      ],
+      "f_failed": 16,
+      "b_failed": 191,
+      "c_failed": 191,
+      "f_p95_us": 28199,
+      "healthy_p95_us": 28735,
+      "receipt": "5b439899-c185-4695-b478-67c9309f750d"
+    },
+    {
+      "variant": "v5p60",
+      "seed": 2003,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_failure_ceiling"
+      ],
+      "f_failed": 37,
+      "b_failed": 191,
+      "c_failed": 191,
+      "f_p95_us": 28852,
+      "healthy_p95_us": 28735,
+      "receipt": "bad1597f-a8b1-485f-a48d-c7e7cba42a80"
+    },
+    {
+      "variant": "v5p100",
+      "seed": 2003,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_failure_ceiling"
+      ],
+      "f_failed": 66,
+      "b_failed": 191,
+      "c_failed": 191,
+      "f_p95_us": 27830,
+      "healthy_p95_us": 28735,
+      "receipt": "ecd13b0a-ec9b-48fb-83bb-4790ecd2f04e"
+    },
+    {
+      "variant": "v5s60",
+      "seed": 2003,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_p95_guardrail"
+      ],
+      "f_failed": 0,
+      "b_failed": 191,
+      "c_failed": 191,
+      "f_p95_us": 185755,
+      "healthy_p95_us": 28735,
+      "receipt": "03b025ef-4e07-4fd5-bc84-329451a377bf"
+    },
+    {
+      "variant": "v5s250",
+      "seed": 2003,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_p95_guardrail"
+      ],
+      "f_failed": 0,
+      "b_failed": 191,
+      "c_failed": 191,
+      "f_p95_us": 293210,
+      "healthy_p95_us": 28735,
+      "receipt": "14bbe482-a7a6-4f3c-9871-e4ace7d9ea5a"
+    },
+    {
+      "variant": "v2fix",
+      "seed": 2004,
+      "decision": "VERIFIED_REPLAY",
+      "reason": "ALL_CHECKS_PASSED",
+      "failed_rules": [],
+      "f_failed": 0,
+      "b_failed": 186,
+      "c_failed": 186,
+      "f_p95_us": 54001,
+      "healthy_p95_us": 29287,
+      "receipt": "76fc386e-d557-4895-ba5d-e9e0dd488e1e"
+    },
+    {
+      "variant": "v5p5",
+      "seed": 2004,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_p95_guardrail"
+      ],
+      "f_failed": 5,
+      "b_failed": 186,
+      "c_failed": 186,
+      "f_p95_us": 59163,
+      "healthy_p95_us": 29287,
+      "receipt": "af166b18-22bf-493a-b134-5eb1bae5715e"
+    },
+    {
+      "variant": "v5p10",
+      "seed": 2004,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_failure_ceiling"
+      ],
+      "f_failed": 7,
+      "b_failed": 186,
+      "c_failed": 186,
+      "f_p95_us": 28270,
+      "healthy_p95_us": 29287,
+      "receipt": "b0624714-9839-4584-81f9-1e15b5366111"
+    },
+    {
+      "variant": "v5p30",
+      "seed": 2004,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_failure_ceiling"
+      ],
+      "f_failed": 17,
+      "b_failed": 186,
+      "c_failed": 186,
+      "f_p95_us": 28883,
+      "healthy_p95_us": 29287,
+      "receipt": "4967261b-05fc-48b4-ad9a-e682e749d0a1"
+    },
+    {
+      "variant": "v5p60",
+      "seed": 2004,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_failure_ceiling"
+      ],
+      "f_failed": 34,
+      "b_failed": 186,
+      "c_failed": 186,
+      "f_p95_us": 28103,
+      "healthy_p95_us": 29287,
+      "receipt": "a1519b98-a47c-4653-ab6c-d7b791835e39"
+    },
+    {
+      "variant": "v5p100",
+      "seed": 2004,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_failure_ceiling"
+      ],
+      "f_failed": 66,
+      "b_failed": 186,
+      "c_failed": 186,
+      "f_p95_us": 28423,
+      "healthy_p95_us": 29287,
+      "receipt": "456aa709-6d3d-4592-9462-7bc2a661dbe8"
+    },
+    {
+      "variant": "v5s60",
+      "seed": 2004,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_p95_guardrail"
+      ],
+      "f_failed": 0,
+      "b_failed": 186,
+      "c_failed": 186,
+      "f_p95_us": 102124,
+      "healthy_p95_us": 29287,
+      "receipt": "eb70a12e-5504-48a8-9742-92a9b3cde780"
+    },
+    {
+      "variant": "v5s250",
+      "seed": 2004,
+      "decision": "REFUSED",
+      "reason": "RECOVERY_THRESHOLD",
+      "failed_rules": [
+        "f_p95_guardrail"
+      ],
+      "f_failed": 0,
+      "b_failed": 186,
+      "c_failed": 186,
+      "f_p95_us": 292785,
+      "healthy_p95_us": 29287,
+      "receipt": "04e2f87e-9a7a-451a-8f02-c7237bd92c39"
+    }
+  ],
+  "seconds": 11081
+}

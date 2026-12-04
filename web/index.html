@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NightWatch: check a fix before it ships</title>
+    <meta name="description" content="NightWatch replays a proposed fix against the same traffic as the broken release and checks every basket's charge before anyone applies it." />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <!-- Loading state: four ticks, replaced when the app mounts. Styled in styles.css (.boot). -->
+    <div id="root">
+      <div class="boot" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <noscript>
+      <p style="font-family:system-ui,sans-serif;max-width:60ch;margin:2rem auto;padding:0 1rem">
+        This page is an interactive replay of a recorded run and needs JavaScript. The same findings, with their sources, are in the
+        repository README and in docs/H3_FREEZE.md.
+      </p>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -14,9 +14,19 @@ from nightwatch.sanitize import injection_hits
 from . import probes
 
 CATEGORIES = ("bad_deploy", "config_error", "slow_dependency", "retry_amplification")
-RULES = {"deploys_between": {"exists"}, "error_concentration": {"concentrated"},
+RULES = {"deploys_between": {"exists"}, "error_concentration": {"concentrated", "contrast"},
          "latency_window": {"p95_ratio_ge"}, "attempt_amplification": {"share_ge"}}
 MIN_N = 30
+CONTRAST_Z = 3.0      # |z| of the two-proportion test, worst group vs all other groups pooled (a fixed rule, not model-chosen)
+
+
+def _two_prop_z(x1: int, n1: int, x2: int, n2: int) -> float:
+    """Pooled two-proportion z. Zero variance with different rates is a certain difference (inf); equal rates give 0."""
+    p = (x1 + x2) / (n1 + n2)
+    se = (p * (1 - p) * (1 / n1 + 1 / n2)) ** 0.5
+    if se == 0:
+        return float("inf") if x1 / n1 != x2 / n2 else 0.0
+    return (x1 / n1 - x2 / n2) / se
 ID_RE = re.compile(r"^h[0-9]{1,2}$")
 
 
@@ -55,6 +65,10 @@ def validate_expected(rule: str, e) -> dict:
         if set(e) != {"hi", "lo"}:
             raise ValueError("concentrated takes hi, lo")
         return {"hi": _num(e["hi"], 0.2, 1, "hi"), "lo": _num(e["lo"], 0, 0.2, "lo")}
+    if rule == "contrast":
+        if set(e) != {"gap"}:
+            raise ValueError("contrast takes gap")
+        return {"gap": _num(e["gap"], 0.05, 1, "gap")}
     if rule == "p95_ratio_ge":
         if set(e) != {"ratio"}:
             raise ValueError("p95_ratio_ge takes ratio")
@@ -130,6 +144,17 @@ def assess(rule: str, expected: dict, necessary: bool, data: dict, quality: dict
             return "INCONCLUSIVE", "fewer than two groups with n>=5"
         ok = max(rates) >= expected["hi"] and min(rates) <= expected["lo"]
         return ("SUPPORTS" if ok else fail), f"max_rate={max(rates):.3f} min_rate={min(rates):.3f} need hi>={expected['hi']} lo<={expected['lo']}"
+    if rule == "contrast":
+        gs = [(g["err"], g["n"]) for g in data["groups"].values() if g["n"] >= 5]
+        if len(gs) < 2:
+            return "INCONCLUSIVE", "fewer than two groups with n>=5"
+        worst = max(gs, key=lambda x: x[0] / x[1])
+        rest = [g for g in gs if g is not worst]
+        r1 = worst[0] / worst[1]
+        r2 = sum(g[0] for g in rest) / sum(g[1] for g in rest)
+        z = _two_prop_z(worst[0], worst[1], sum(g[0] for g in rest), sum(g[1] for g in rest))
+        ok = r1 - r2 >= expected["gap"] and z >= CONTRAST_Z
+        return ("SUPPORTS" if ok else fail), f"worst_group_rate={r1:.3f} rest_rate={r2:.3f} gap={r1 - r2:.3f} z={z:.1f} need gap>={expected['gap']} and z>={CONTRAST_Z}"
     if rule == "p95_ratio_ge":
         base = expected.get("baseline_p95_us")
         if not base or data["p95_us"] is None:
