@@ -1,6 +1,6 @@
 // Turns web/dist (multi-file) into one self-contained HTML file: web/dist/nightwatch-showcase.html.
 // It inlines the built script and stylesheet, and relaxes script-src / style-src from 'self' to 'unsafe-inline' in the
-// meta CSP (inlined code cannot match 'self'). Everything else in the policy stays: no remote origins, no network.
+// meta CSP (inlined code cannot match 'self'). Everything else in the policy stays: Google Fonts is the only remote origin, and nothing is fetched by script.
 // The multi-file dist keeps the strict policy but needs a web server (browsers block module scripts on file://).
 // The single file opens from disk.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
@@ -36,18 +36,19 @@ html = html.replace(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g, (_m, src) 
   scripts++;
   return `<script type="module">${safeScript(withShot(read(src)))}</script>`;
 });
-html = html.replace(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"[^>]*>/g, (_m, href) => {
+// no remote origins: stylesheets and scripts are inlined, fonts are system stacks
+html = html.replace(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"[^>]*>/g, (m, href) => {
   styles++;
   return `<style>${safeStyle(read(href))}</style>`;
 });
 // <link ... href=...> may list rel after href; handle that order too.
-html = html.replace(/<link\b[^>]*\bhref="([^"]+\.css)"[^>]*>/g, (_m, href) => {
+html = html.replace(/<link\b[^>]*\bhref="([^"]+\.css)"[^>]*>/g, (m, href) => {
   styles++;
   return `<style>${safeStyle(read(href))}</style>`;
 });
 html = html.replace("script-src 'self'", "script-src 'unsafe-inline'").replace("style-src 'self'", "style-src 'unsafe-inline'");
 
-if (/\s(?:src|href)="(?:https?:)?\/\//i.test(html)) throw new Error("inline: found a remote reference in the output");
+if (/\s(?:src|href)="(?:https?:)?\/\/(?!fonts\.(?:googleapis|gstatic)\.com)/i.test(html)) throw new Error("inline: found a remote reference in the output");
 const out = join(dist, "nightwatch-showcase.html");
 writeFileSync(out, html);
 console.log(`inline: wrote ${out} (${(html.length / 1024).toFixed(1)} KB, ${scripts} script, ${styles} style)`);

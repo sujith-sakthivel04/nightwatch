@@ -1,4 +1,4 @@
-import { useReducer, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { LayoutGroup, motion, type Variants } from "motion/react";
 import { useReducedMotion } from "../lib/hooks";
 import data from "../data";
@@ -39,21 +39,12 @@ const TRIES = {
   digest: "Refused. An approval must present the receipt's digest, and a different value is rejected (tests/test_executor.py, test_approval_must_present_the_receipt_digest).",
 } as const;
 
-/** A button that gives under the finger: a spring press (whileTap) in place of the CSS press. */
-function TapButton({ className = "", children, ...rest }: React.ComponentProps<"button"> & { "data-cursor"?: string }) {
-  const { onClick, disabled, type: _t, ...more } = rest;
+/** A plain button: the press and hover are the shared hardware micro-interactions in styles.css. */
+function TapButton({ className = "", children, ...rest }: React.ComponentProps<"button">) {
   return (
-    <motion.button
-      type="button"
-      className={`btn btn-tap ${className}`}
-      whileTap={disabled ? undefined : { scale: 0.97 }}
-      transition={{ type: "spring", stiffness: 700, damping: 28 }}
-      onClick={onClick}
-      disabled={disabled}
-      {...(more as object)}
-    >
+    <button type="button" className={`btn ${className}`} {...rest}>
       {children}
-    </motion.button>
+    </button>
   );
 }
 
@@ -149,15 +140,32 @@ function stampFor(r: Role, stage: Stage): { text: string; tone: "ok" | "warn" } 
 function Keycard({ id, stamp }: { id: string; stamp: { text: string; tone: "ok" | "warn" } | null }) {
   const reduced = useReducedMotion();
   const tone = stamp?.tone === "warn" ? "text-warn" : "text-ok";
+  const tilt = useRef<HTMLDivElement>(null);
+  // the card leans toward a mouse pointer over it (a 3D tilt written straight to the element, no state) and a glint follows the pointer
+  const move = (e: React.PointerEvent) => {
+    const el = tilt.current;
+    if (!el || reduced || e.pointerType !== "mouse") return;
+    const r = el.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width - 0.5;
+    const py = (e.clientY - r.top) / r.height - 0.5;
+    el.style.transform = `perspective(640px) rotateX(${(-py * 16).toFixed(2)}deg) rotateY(${(px * 20).toFixed(2)}deg)`;
+    el.style.setProperty("--gx", `${((px + 0.5) * 100).toFixed(1)}%`);
+    el.style.setProperty("--gy", `${((py + 0.5) * 100).toFixed(1)}%`);
+  };
+  const rest = () => {
+    if (tilt.current) tilt.current.style.transform = "";
+  };
   return (
+    <div ref={tilt} className="keycard-tilt mt-5 max-w-[17rem]" onPointerMove={move} onPointerLeave={rest}>
     <motion.div
       key={stamp?.text ?? "blank"}
       aria-hidden="true"
-      className="surface-chrome relative mt-5 aspect-[1.586/1] max-w-[17rem] overflow-hidden rounded-xl p-4"
+      className="surface-chrome relative aspect-[1.586/1] overflow-hidden rounded-xl p-4"
       initial={{ y: 0, scale: 1 }}
       animate={stamp && !reduced ? { y: [0, 4, 0], scale: [1, 0.985, 1] } : { y: 0, scale: 1 }}
       transition={{ duration: 0.4, delay: 0.12, ease: "easeOut" }}
     >
+      <span className="keycard-glint" />
       <div className="plate-chrome -mx-4 -mt-4 h-6 rounded-none border-x-0 border-t-0 py-0" />
       <code className="mt-3 block text-[0.8125rem] tracking-[0.04em]">{id}</code>
       <span className="mt-1 block text-[0.6875rem] uppercase tracking-[0.18em] text-ink-2">NightWatch role</span>
@@ -174,6 +182,23 @@ function Keycard({ id, stamp }: { id: string; stamp: { text: string; tone: "ok" 
         </motion.span>
       ) : null}
     </motion.div>
+    </div>
+  );
+}
+
+/**
+ * A mechanical latch under a keycard. It is the same control as the matching button below, made physical: the handle slides home
+ * with a short overshoot when the role's part is done. The agent's latch refuses (it slides part way, hits the stop and springs
+ * back), because the agent cannot approve. Disabled when it is not that role's turn.
+ */
+function Latch({ on, can, deny, label, children, onPress }: { on: boolean; can: boolean; deny: boolean; label: string; children: string; onPress: () => void }) {
+  return (
+    <button type="button" className="latch mt-3" data-on={on || undefined} data-deny={deny || undefined} disabled={!can} aria-label={label} onClick={onPress}>
+      <span className="latch-track" aria-hidden="true">
+        <span className="latch-handle" />
+      </span>
+      <span className="latch-label">{children}</span>
+    </button>
   );
 }
 
@@ -183,6 +208,26 @@ export function Apply() {
   const [tried, setTried] = useState<keyof typeof TRIES | null>(null);
   const who = nextActor(stage);
   const ended = ENDED(stage);
+
+  const [denied, setDenied] = useState(false);
+  const denyTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(denyTimer.current), []);
+  const press = (r: Role) => {
+    if (r === "agent") {
+      setTried("agent");
+      setDenied(true);
+      window.clearTimeout(denyTimer.current);
+      denyTimer.current = window.setTimeout(() => setDenied(false), 520);
+    } else if (r === "operator") {
+      setTried(null);
+      dispatch({ type: "approve" });
+    } else {
+      dispatch({ type: "execute", scenario: SCENARIOS[0]!.key });
+    }
+  };
+  const canPress = (r: Role) => (r === "agent" ? stage === "verified" : r === "operator" ? stage === "verified" : stage === "approved");
+  const latchLabel = (r: Role) =>
+    r === "agent" ? "Latch the agent card: try approving as the agent (it is refused)" : r === "operator" ? "Latch the operator card: approve with the receipt digest" : "Latch the executor card: execute on the simulated runtime";
 
   const doneFor = (r: Role) => (r === "agent" ? true : r === "operator" ? stage !== "verified" : ended);
 
@@ -220,6 +265,9 @@ export function Apply() {
                 </h3>
                 <p className="m-0 mt-1 text-[1rem] text-ink-2">{r.text}</p>
                 <Keycard id={r.id} stamp={stamp} />
+                <Latch on={done && r.key !== "agent"} can={canPress(r.key)} deny={r.key === "agent" && denied} label={latchLabel(r.key)} onPress={() => press(r.key)}>
+                  {r.key === "agent" ? "Try to approve" : r.key === "operator" ? "Approve" : "Execute"}
+                </Latch>
               </Bento>
             );
           })}
@@ -245,7 +293,7 @@ export function Apply() {
         ) : null}
         {stage === "approved"
           ? SCENARIOS.map((sc, i) => (
-              <TapButton key={sc.key} className={i === 0 ? "btn-solid" : ""} data-cursor={i === 0 ? "EXECUTE" : "SIMULATE"} onClick={() => dispatch({ type: "execute", scenario: sc.key })}>
+              <TapButton key={sc.key} className={i === 0 ? "btn-solid" : ""} onClick={() => dispatch({ type: "execute", scenario: sc.key })}>
                 {i === 0 ? "Execute on the simulated runtime: " : "Simulate: "}
                 {sc.label.toLowerCase()}
               </TapButton>

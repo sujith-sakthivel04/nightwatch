@@ -6,7 +6,7 @@ type Tag = "div" | "li" | "section";
 
 /**
  * An elevated white card: 85% white over a blur, layered soft shadows, and a specular sheen that follows the cursor
- * (CSS variables written straight to the element, so moving the pointer re-renders nothing). With `tilt` > 0 the card also
+ * (the global tracker in lib/glass.ts writes the CSS variables, so moving the pointer re-renders nothing). With `tilt` > 0 the card also
  * turns toward the pointer in perspective (a spring, at most `tilt` degrees). Both effects need a fine pointer and motion
  * allowed; otherwise the card is a plain static surface. Keyboard focus never depends on either.
  */
@@ -35,10 +35,7 @@ export function Bento({
     const n = el.current;
     if (!n) return;
     const { x, y, w, h } = at.current;
-    n.style.setProperty("--mx", `${x}px`);
-    n.style.setProperty("--my", `${y}px`);
-    n.style.setProperty("--sheen", "1");
-    if (tilt > 0) {
+    if (tilt > 0 && n) {
       ry.set((x / w - 0.5) * 2 * tilt);
       rx.set(-(y / h - 0.5) * 2 * tilt);
     }
@@ -53,7 +50,6 @@ export function Bento({
   const leave = () => {
     cancelAnimationFrame(raf.current);
     raf.current = 0;
-    el.current?.style.setProperty("--sheen", "0");
     rx.set(0);
     ry.set(0);
   };

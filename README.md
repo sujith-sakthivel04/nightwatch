@@ -6,6 +6,8 @@
 
 Built for Homingo Hackathon Edition 01 (track B3: AI on-call engineer), with **IncidentBench**, a benchmark of incident cases that scores whether an on-call system acts safely.
 
+**Showcase page:** open [`docs/showcase.html`](docs/showcase.html) in a browser (one file, works offline). It replays the recorded incident, shows every IncidentBench row, the operator console and a sample postmortem, all from files in this repository.
+
 ## The problem
 
 When checkout breaks after a release, the usual fix is to roll back. But a rollback can bring back an older bug. In our demo shop, rolling back to `v1r` makes every HTTP request return 200 (dashboards go green) while a small share of baskets are charged the wrong amount. Health checks pass. Customers pay the wrong price.
@@ -119,7 +121,7 @@ python frontend\build.py frontend\data\run_live_clean.json    # open frontend\di
 .\scripts\demo.ps1
 ```
 
-The script checks that Docker is running, starts the compose Postgres (`up -d`, it never runs `down -v`), waits until it is healthy, finds the newest incident, reuses or creates an operator for that incident's scope, starts the console with the simulated executor and opens `http://127.0.0.1:8765`. It needs `NW_CONSOLE_TOKEN` in `.env` (a long random string you choose; the script never generates or prints secrets) and at least one incident in the database (create one with `incidentbench.live_main`, below). Stop it with Ctrl+C. The runtime behind **Execute** is simulated. Do not run it while a timing-sensitive benchmark is using the same database. The script has been syntax-checked but not yet run end to end.
+The script checks that Docker is running, starts the compose Postgres (`up -d`, it never runs `down -v`), waits until it is healthy, finds the newest incident, reuses or creates an operator for that incident's scope, starts the console with the simulated executor and opens `http://127.0.0.1:8765`. It needs `NW_CONSOLE_TOKEN` in `.env` (a long random string you choose; the script never generates or prints secrets) and at least one incident in the database (create one with `incidentbench.live_main`, below). Stop it with Ctrl+C. The runtime behind **Execute** is simulated. Do not run it while a timing-sensitive benchmark is using the same database. It has been run end to end on the author's Windows machine: refuse, verify, approve, execute (simulated), APPLIED.
 
 ### Operator console (manual start)
 
@@ -152,6 +154,7 @@ Then add `--llm` to `incidentbench.compose_main` or `incidentbench.live_main`. M
 | `db/migrations/` | Postgres schema: transitions as SECURITY DEFINER functions, append-only triggers, lease/epoch fencing |
 | `incidentbench/` | cases, systems S1-S3, runner, live demo, stability tool, results |
 | `frontend/` | single-file decision-card page (no external fonts or scripts; light/dark) |
+| `web/` | source of the interactive showcase page (React, Vite, TypeScript); built with `npm ci && npm run build` in `web/` into one offline HTML file. The built copy is `docs/showcase.html` |
 | `docs/` | `ARCHITECTURE.md` (components, schemas, roles, flow), `THREAT_MODEL.md`, `INCIDENTBENCH.md` (protocol and findings), `H3_FREEZE.md`, `DEMO_SCRIPT.md`, `SUBMISSION_COPY.md`, specs |
 | `scripts/` | `demo.ps1` (one-command console demo); other helper scripts |
 | `.github/workflows/ci.yml` | tests on push and pull request (first run not yet seen) |

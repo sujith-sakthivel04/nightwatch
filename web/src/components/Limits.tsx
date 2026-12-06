@@ -26,6 +26,7 @@ export function Limits() {
         </p>
       }
     >
+      <div className="surface-ceramic p-5 md:p-8">
       <ul className="hair m-0 grid list-none gap-x-14 p-0 story:grid-cols-2">
         {LIMITS.map((l) => (
           <li key={l} className="py-3.5">
@@ -33,6 +34,7 @@ export function Limits() {
           </li>
         ))}
       </ul>
+      </div>
     </Section>
   );
 }

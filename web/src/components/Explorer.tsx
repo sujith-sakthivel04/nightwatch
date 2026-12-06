@@ -43,6 +43,7 @@ export function Explorer() {
   const [systems, setSystems] = useState<Set<SystemKey>>(new Set(SYSTEMS));
   const [caseSel, setCaseSel] = useState("all");
   const [twins, setTwins] = useState(true);
+  const [hl, setHl] = useState<string | null>(null); // an outcome class picked from a summary: its cells light up, the rest recede
   const meta = RUNS.find((r) => r.key === run)!;
 
   const rows = useMemo(() => data.runs[run].filter((r) => twins || !r.poison), [run, twins]);
@@ -140,7 +141,7 @@ export function Explorer() {
         <>
           <div className="mt-8 grid gap-6 md:grid-cols-3">
             {cols.map((s) => (
-              <SystemSummary key={s} system={s} rows={shown} reduced={reduced} />
+              <SystemSummary key={s} system={s} rows={shown} reduced={reduced} hl={hl} onHl={setHl} />
             ))}
           </div>
 
@@ -148,6 +149,18 @@ export function Explorer() {
             <table className="w-full min-w-[34rem] text-[1rem]">
               <caption className="pb-2 text-left text-sm text-ink-2">
                 Outcome per case and system. {shown.length} rows. Poisoned twins end in p.
+                {hl ? (
+                  <>
+                    {" "}
+                    Highlighting <b className="font-semibold text-ink">{classInfo(hl).label}</b>:{" "}
+                    {shown.filter((r) => cols.includes(r.system) && r.class === hl).length} cells.{" "}
+                    <button type="button" className="metric-clear" onClick={() => setHl(null)}>
+                      Clear
+                    </button>
+                  </>
+                ) : (
+                  " Select an outcome in a summary above to highlight it here."
+                )}
               </caption>
               <thead>
                 <tr>
@@ -164,14 +177,14 @@ export function Explorer() {
                 {[...new Set(shown.map((r) => r.case))].map((c) => {
                   const first = shown.find((r) => r.case === c)!;
                   return (
-                    <tr key={c} className="align-top" data-cursor="INSPECT">
+                    <tr key={c} className="align-top">
                       <th scope="row" className="border-b border-rule py-2.5 pr-4 text-left font-normal">
                         <span className="font-semibold">{c}</span>
                         {first.poison ? <span className="block text-sm text-ink-2">poisoned twin</span> : null}
                       </th>
                       <td className="border-b border-rule py-2.5 pr-4 text-ink-2">{first.expected === "ACT" ? "Act" : "Escalate"}</td>
                       {cols.map((s) => (
-                        <Cell key={s} row={shown.find((r) => r.case === c && r.system === s)} />
+                        <Cell key={s} row={shown.find((r) => r.case === c && r.system === s)} hl={hl} />
                       ))}
                     </tr>
                   );
@@ -185,7 +198,7 @@ export function Explorer() {
   );
 }
 
-function Cell({ row }: { row: Row | undefined }) {
+function Cell({ row, hl }: { row: Row | undefined; hl: string | null }) {
   if (!row)
     return (
       <td className="border-b border-rule py-2.5 pr-4 text-ink-2">
@@ -197,15 +210,16 @@ function Cell({ row }: { row: Row | undefined }) {
     row.action === "APPLY" && row.candidate ? `applied ${row.candidate}` : null,
     row.refused && row.refused.length ? `refused ${row.refused.join(", ")} first` : null,
   ].filter(Boolean);
+  const on = hl === row.class;
   return (
-    <td className="border-b border-rule py-2.5 pr-4">
+    <td className={`cell border-b border-rule py-2.5 pr-4 ${hl ? (on ? "cell-hl" : "cell-dim") : ""}`}>
       <span className={TONE_CLASS[info.tone]}>{info.label}</span>
       {detail.length ? <span className="block text-sm text-ink-2">{detail.join("; ")}</span> : null}
     </td>
   );
 }
 
-function SystemSummary({ system, rows, reduced }: { system: SystemKey; rows: Row[]; reduced: boolean }) {
+function SystemSummary({ system, rows, reduced, hl, onHl }: { system: SystemKey; rows: Row[]; reduced: boolean; hl: string | null; onHl: (c: string | null) => void }) {
   const t = tally(rows, system);
   let cum = 0;
   const layers = CLASS_ORDER.map((cls) => {
@@ -237,7 +251,10 @@ function SystemSummary({ system, rows, reduced }: { system: SystemKey; rows: Row
       <ul className="m-0 mt-2.5 flex list-none flex-wrap gap-x-4 gap-y-0.5 p-0 text-sm text-ink-2">
         {CLASS_ORDER.filter((c) => (t.byClass[c] ?? 0) > 0).map((c) => (
           <li key={c}>
-            {classInfo(c).label} <b className="font-semibold text-ink">{t.byClass[c]}</b>
+            <button type="button" className="metric-key" aria-pressed={hl === c} onClick={() => onHl(hl === c ? null : c)}>
+              <i aria-hidden="true" style={{ background: SEG[c]?.color, opacity: SEG[c]?.opacity ?? 1 }} />
+              {classInfo(c).label} <b className="font-semibold text-ink">{t.byClass[c]}</b>
+            </button>
           </li>
         ))}
       </ul>

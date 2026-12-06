@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
 import data, { OFFERED, type CandKey } from "../data";
 import { fmt, useMedia, useReducedMotion, useSweep } from "../lib/hooks";
 import { Choice } from "./Controls";
@@ -67,10 +68,30 @@ export default function Hero() {
   const sw = useSweep(reduced);
   const wrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  // the strip lives in the bay between the HUD cards and the dock: measure both so the canvas never runs under either
+  const hudL = useRef<HTMLDivElement>(null);
+  const hudR = useRef<HTMLDivElement>(null);
+  const dock = useRef<HTMLDivElement>(null);
+  const [bay, setBay] = useState({ top: 190, bottom: 170 });
   const stRef = useRef<{ start: number; end: number } | null>(null);
   const lastStep = useRef(0);
 
   // Switching between scroll mode and manual mode starts the story over in a known state.
+  useEffect(() => {
+    const els = [hudL.current, hudR.current, dock.current];
+    if (!els[0]) return;
+    const measure = () => {
+      const h = (e: HTMLElement | null) => e?.offsetHeight ?? 0;
+      const top = 20 + Math.max(h(hudL.current), h(hudR.current)) + 14;
+      const bottom = 20 + h(dock.current) + 14;
+      setBay((b) => (Math.abs(b.top - top) < 2 && Math.abs(b.bottom - bottom) < 2 ? b : { top, bottom }));
+    };
+    const ro = new ResizeObserver(measure);
+    for (const e of els) if (e) ro.observe(e);
+    measure();
+    return () => ro.disconnect();
+  }, [use3d]);
+
   useEffect(() => {
     lastStep.current = 0;
     setStep(0);
@@ -164,11 +185,21 @@ export default function Hero() {
 
   // The same pieces serve both stages: the 3D scene (wide screens, motion allowed, WebGL present) and the flat tapes (everything else).
   const chips = (
-    <ol className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Story steps">
+    <ol className="switchboard m-0 flex list-none flex-wrap gap-1 p-1" aria-label="Story steps">
       {STEPS.map((s, i) => (
         <li key={s.id}>
-          <button type="button" className="chip" aria-current={i === step ? "step" : undefined} onClick={() => go(i)}>
-            {i + 1}. {s.name}
+          <button
+            type="button"
+            className="switch-key"
+            aria-current={i === step ? "step" : undefined}
+            data-verdict={i === 3 && step === 3 && pos >= OFFERED ? (verdict.tone === "ok" ? "pass" : "refuse") : undefined}
+            onClick={() => go(i)}
+          >
+            {i === step ? <motion.span layoutId="switch-pill" className="switch-pill" transition={{ type: "spring", stiffness: 480, damping: 38 }} /> : null}
+            <i className="led-dot" aria-hidden="true" />
+            <span className="relative">
+              {i + 1}. {s.name}
+            </span>
           </button>
         </li>
       ))}
@@ -212,7 +243,7 @@ export default function Hero() {
           Position in the replay, from request 0 to {OFFERED}
         </label>
         <input id="scrub" type="range" className="scrub" min={0} max={OFFERED} step={1} value={pos} onChange={(e) => scrub(Number(e.target.value))} />
-        <output htmlFor="scrub" className="mono min-w-[9ch] text-right">
+        <output htmlFor="scrub" className="mono min-w-[10ch] whitespace-nowrap text-right">
           {pos} / {OFFERED}
         </output>
       </div>
@@ -220,7 +251,7 @@ export default function Hero() {
   );
   const note = (
     <aside className="note max-w-none">
-      <p className="max-w-[90ch]">
+      <p className="m-0 max-w-[110ch] text-[0.8125rem] leading-snug text-ink-2">
         Counts, releases and p95 are from <Path>{String(data.sources.live)}</Path>. Where a failed request falls on a tape is drawn from a fixed
         seed, so positions are illustrative, and so is the 3D picture of them. Scroll only moves the marker. Built for Homingo Hackathon Edition 01,
         track B3. All data is synthetic and the payment provider is a stub.
@@ -240,15 +271,16 @@ export default function Hero() {
       </div>
 
       {use3d ? (
-        <div ref={wrapRef} className="mt-6" style={{ minHeight: "calc(min(82vh, 780px) + 330vh)" }}>
-          <div ref={stageRef} className="sticky top-[84px]" style={{ height: "min(82vh, 780px)", minHeight: 600 }}>
-            <IsoStage live={{ cand, pos, showWrong: wrongOn }}>
-              <div className="absolute left-[var(--gutter)] top-5 w-[min(34rem,44vw)]">
+        <>
+        <div ref={wrapRef} className="mt-6" style={{ minHeight: "calc(var(--stage-h) + 330vh)" }}>
+          <div ref={stageRef} className="sticky top-[84px]" style={{ height: "var(--stage-h)" }}>
+            <IsoStage live={{ cand, pos, showWrong: wrongOn }} inset={bay}>
+              <div ref={hudL} className="absolute left-[var(--gutter)] top-5 w-[min(30rem,36vw)]">
                 <div className="surface-glass pointer-events-auto rounded-[20px] p-5" aria-label="Failures per release at this point in the replay" role="group">
                   <ArmReadouts cand={cand} pos={pos} showWrong={wrongOn} />
                 </div>
               </div>
-              <div className="absolute right-[var(--gutter)] top-5 w-[min(25rem,32vw)]">
+              <div ref={hudR} className="absolute right-[var(--gutter)] top-5 w-[min(22rem,28vw)]">
                 <div className="surface-glass pointer-events-auto rounded-[20px] p-5">
                   <div>
                     <h3 className="text-[1.5rem] font-light leading-tight tracking-[-0.03em]">{showVerdictBody ? verdict.label : cur.title}</h3>
@@ -258,21 +290,24 @@ export default function Hero() {
                   {stamp ? <div className="mt-3">{stamp}</div> : null}
                 </div>
               </div>
-              <div className="absolute inset-x-[var(--gutter)] bottom-5">
-                <div className="surface-glass pointer-events-auto rounded-[20px] px-5 pb-3 pt-4">
-                  <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
-                    {chips}
-                    {step === 3 ? <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-2">{controls}</div> : null}
+              <div ref={dock} className="absolute inset-x-[var(--gutter)] bottom-5">
+                <div className="chrome-bezel brushed pointer-events-auto">
+                  <div className="surface-glass rounded-[20px] px-4 pb-3 pt-3">
+                    <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+                      {chips}
+                      {step === 3 ? <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-2">{controls}</div> : null}
+                    </div>
+                    <div className="mt-3 hidden min-[1100px]:block">
+                      <Legend3D />
+                    </div>
                   </div>
-                  <div className="mt-2">
-                    <Legend3D />
-                  </div>
-                  <div className="mt-1">{note}</div>
                 </div>
               </div>
             </IsoStage>
           </div>
         </div>
+        <div className="frame pt-4">{note}</div>
+        </>
       ) : (
         <div className="frame">
           <div ref={wrapRef} className="mt-4" style={scrollMode ? { minHeight: "calc(100dvh + 380vh)" } : undefined}>

@@ -49,7 +49,7 @@ export function Console() {
       }
     >
       <div className="grid items-start gap-x-12 gap-y-8 story:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <figure ref={ref} className="surface-chrome m-0 rounded-[24px] p-2.5">
+        <figure ref={ref} className="surface-ceramic m-0 rounded-[24px] p-2.5">
           <div className="well-screen relative overflow-hidden rounded-[16px]">
           <img src={CONSOLE_SRC} width={w} height={h} alt={ALT} className="block h-auto w-full" />
           {CALLOUTS.map((c, i) => (

@@ -107,7 +107,7 @@ export function Postmortem() {
         </>
       }
     >
-      <div className="surface-chrome max-w-[56rem] rounded-[24px] p-2.5">
+      <div className="surface-ceramic max-w-[56rem] rounded-[24px] p-2.5">
       <article aria-label="Generated postmortem report, excerpt" className="well-screen rounded-[16px] px-5 py-7 story:px-12 story:py-10">
         {head.map((b, i) => (
           <Block key={i} b={b} />

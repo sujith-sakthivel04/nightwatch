@@ -78,7 +78,7 @@ export function Choice<T extends string>({
 
   return (
     <LayoutGroup id={gid}>
-      <div role="radiogroup" aria-label={label} className={variant === "seg" ? "seg" : "flex flex-wrap gap-2"}>
+      <div role="radiogroup" aria-label={label} className={variant === "seg" ? "seg surface-glass" : "flex flex-wrap gap-2"}>
         {buttons}
       </div>
     </LayoutGroup>

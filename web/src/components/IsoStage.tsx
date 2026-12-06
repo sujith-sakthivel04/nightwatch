@@ -21,7 +21,7 @@ export interface StageLive {
 const ROW_ARM: ArmKey[] = [...ARM_ORDER]; // back to front: broken release, control, candidate
 const N = OFFERED;
 
-export default function IsoStage({ live, children }: { live: StageLive; children?: ReactNode }) {
+export default function IsoStage({ live, children, inset }: { live: StageLive; children?: ReactNode; inset?: { top: number; bottom: number } }) {
   const reduced = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
@@ -51,6 +51,7 @@ export default function IsoStage({ live, children }: { live: StageLive; children
     let grads: CanvasGradient[] = [];
     let shadow: HTMLCanvasElement | null = null; // a pre-rendered contact shadow, stamped under each slab
     let kb = false; // the pinned slab was chosen with the keyboard
+    let pp = L.current.pos; // the replay position as drawn: eased toward the real one so wheel ticks never step
 
     const fit = () => {
       const r = c.getBoundingClientRect();
@@ -64,21 +65,21 @@ export default function IsoStage({ live, children }: { live: StageLive; children
       const pitch = (W - 2 * m - 2 * sx) / N;
       lay = {
         ox: [m + 2 * sx, m + sx, m],
-        by: [H * 0.44, H * 0.6, H * 0.76],
+        by: [H * 0.42, H * 0.615, H * 0.81],
         pitch,
         bw: Math.max(1, pitch * 0.74),
-        hUp: H * 0.125,
-        hFail: H * 0.05,
-        amp: H * 0.12,
-        dx: Math.max(3, W * 0.0045),
-        dy: Math.max(2, W * 0.0028),
+        hUp: H * 0.155,
+        hFail: H * 0.062,
+        amp: H * 0.145,
+        dx: Math.max(3.6, W * 0.0055),
+        dy: Math.max(2.4, W * 0.0034),
       };
       const mk = (top: number, bot: number, stops: [number, string][]) => {
         const gr = g.createLinearGradient(0, top, 0, bot);
         for (const [o, col] of stops) gr.addColorStop(o, col);
         return gr;
       };
-      const t = H * 0.125;
+      const t = H * 0.155;
       grads = [
         mk(lay.by[2]! - t * 1.3, lay.by[2]!, [[0, "#ffffff"], [1, "#c9cfd8"]]), // ceramic
         mk(lay.by[2]! - t * 1.3, lay.by[2]!, [[0, "#f6f7f9"], [0.35, "#b9bfc8"], [0.55, "#eef0f3"], [1, "#8d949f"]]), // brushed chrome
@@ -147,7 +148,7 @@ export default function IsoStage({ live, children }: { live: StageLive; children
         for (let i = 0; i < N; i++) {
           const k = r * N + i;
           const x = lay.ox[r]! + i * lay.pitch;
-          const reached = i < s.pos;
+          const reached = i < pp;
           const failed = reached && plan.fail[i] === 1;
           const wrong = reached && !failed && s.showWrong && plan.wrong[i] === 1;
           const h = hs[k]!;
@@ -161,6 +162,18 @@ export default function IsoStage({ live, children }: { live: StageLive; children
             g.fillRect(x - 0.5, yb - h - lay.dy - 5, lay.bw + 1, 2);
           }
         }
+        if (pp > 0.5 && pp < N - 0.5) {
+          // the playhead: a fine bright line with an ink cap, riding the eased position
+          const px = lay.ox[r]! + pp * lay.pitch;
+          const ph = g.createLinearGradient(0, yb - lay.hUp * 1.9, 0, yb + lay.dy);
+          ph.addColorStop(0, "rgba(10,10,10,0)");
+          ph.addColorStop(0.5, "rgba(10,10,10,.5)");
+          ph.addColorStop(1, "rgba(10,10,10,.12)");
+          g.fillStyle = ph;
+          g.fillRect(px - 0.75, yb - lay.hUp * 1.9, 1.5, lay.hUp * 1.9 + lay.dy);
+          g.fillStyle = "#0a0a0a";
+          g.fillRect(px - 2.5, yb - lay.hUp * 1.9 - 1, 5, 2);
+        }
       }
     };
 
@@ -169,23 +182,28 @@ export default function IsoStage({ live, children }: { live: StageLive; children
       const s = L.current;
       const t = performance.now() / 1000;
       const rate = 1 - Math.exp(-14 * dt);
+      let moving = false;
+      if (R.current || Math.abs(s.pos - pp) < 0.35) pp = s.pos;
+      else {
+        pp += (s.pos - pp) * (1 - Math.exp(-10 * dt)); // frame-rate independent exponential damping
+        moving = true;
+      }
       const sig = W * 0.05;
       const sigY = H * 0.11;
-      let moving = false;
       for (let r = 0; r < 3; r++) {
         const plan = PLANS[s.cand][ROW_ARM[r]!];
         const yb = lay.by[r]!;
         const gy = ptr.on && !R.current ? Math.exp(-(((ptr.y - (yb - lay.hUp * 0.5)) / sigY) ** 2)) : 0;
         for (let i = 0; i < N; i++) {
           const k = r * N + i;
-          const reached = i < s.pos;
+          const reached = i < pp;
           let tg = !reached ? 3 : plan.fail[i] === 1 ? lay.hFail : lay.hUp;
           if (gy > 0.01) {
             const d = (lay.ox[r]! + i * lay.pitch - ptr.x) / sig;
             const gx = Math.exp(-d * d);
             tg += gy * gx * lay.amp * (1 + 0.25 * Math.sin(Math.abs(d) * 4 - t * 7));
           }
-          if (k === pin || k === hov) tg += lay.hUp * 0.14;
+          if (k === pin || k === hov) tg += lay.hUp * 0.22;
           const cur = hs[k]!;
           const nx = R.current ? tg : cur + (tg - cur) * rate;
           if (Math.abs(nx - tg) > 0.05) moving = true;
@@ -346,19 +364,19 @@ export default function IsoStage({ live, children }: { live: StageLive; children
   useEffect(() => kick.current(), [live.cand, live.pos, live.showWrong, reduced]);
 
   return (
-    <div ref={box} className="surface-chrome relative h-full w-full rounded-[28px] p-2.5">
-      <div className="well-screen relative h-full w-full overflow-hidden rounded-[20px]">
+    <div ref={box} className="relative h-full w-full rounded-[28px]">
+      <div className="relative h-full w-full overflow-hidden rounded-[28px]">
         <canvas
           ref={cv}
           tabIndex={0}
           role="application"
           aria-roledescription="telemetry stage"
           aria-label="Replay telemetry stage: 600 requests on each of three tapes (broken release, control, candidate). Press the left and right arrow keys to inspect requests, hold Shift to jump by ten, up and down to change tape, Home and End for the ends, Escape to clear."
-          data-cursor="INSPECT"
-          className="absolute inset-0 h-full w-full touch-pan-y rounded-[20px] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-focus"
+          style={{ top: inset?.top ?? 0, height: `calc(100% - ${(inset?.top ?? 0) + (inset?.bottom ?? 0)}px)` }}
+          className="absolute inset-x-0 w-full touch-pan-y rounded-[28px] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-focus"
         />
         <div ref={region} className="sr-only" role="status" aria-live="polite" />
-        <TipOverlay api={tip} />
+        <TipOverlay api={tip} dock />
         <div className="pointer-events-none absolute inset-0 z-10">{children}</div>
       </div>
     </div>

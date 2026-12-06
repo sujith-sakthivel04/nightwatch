@@ -2,14 +2,16 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
-// Content-Security-Policy for the built page. Nothing is fetched at run time, so connect-src and the rest are 'none'.
+// Content-Security-Policy for the built page. The only remote origins are Google Fonts (a stylesheet and the font files); the page
+// works without them (system-font fallbacks). Nothing is fetched by script, so connect-src and the rest are 'none'.
 // script-src and style-src are 'self' here (the multi-file dist). scripts/inline.mjs relaxes exactly those two
 // to 'unsafe-inline' for the single-file copy, because inlined code cannot be matched by 'self'.
-// No eval, no remote origins, no frames, no forms.
+// No eval, no frames, no forms.
 const CSP = [
   "default-src 'none'",
   "script-src 'self'",
   "style-src 'self'",
+  "font-src 'none'",
   "img-src 'self' data:",
   "connect-src 'none'",
   "base-uri 'none'",

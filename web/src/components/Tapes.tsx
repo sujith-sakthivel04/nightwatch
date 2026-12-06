@@ -153,7 +153,6 @@ export function TapeRows({ cand, pos, showWrong, lift = false }: { cand: CandKey
               }}
               role="img"
               aria-label={label}
-              data-cursor="INSPECT"
               onPointerMove={onMove(a)}
               onPointerLeave={onLeave}
               className="-mt-3 block h-[90px] w-full"
@@ -217,7 +216,7 @@ export function describeRequest(t: { arm: ArmKey; i: number }, c: TipCtx) {
  * The inspector tooltip. It is driven through `api` and writes straight to its own DOM nodes, so moving the pointer (or the 3D
  * stage's frame loop) never sets React state or re-renders anything. Text goes in as textContent.
  */
-export function TipOverlay({ api }: { api: { current: TipApi | null } }) {
+export function TipOverlay({ api, dock = false }: { api: { current: TipApi | null }; dock?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const req = useRef<HTMLElement>(null);
   const armEl = useRef<HTMLSpanElement>(null);
@@ -241,9 +240,11 @@ export function TipOverlay({ api }: { api: { current: TipApi | null } }) {
         ledgerDd.current.textContent = d.ledger ?? "";
         ledgerDd.current.className = d.ledgerBad ? "m-0 font-semibold text-bad" : "m-0";
         p95.current.textContent = d.p95;
-        const w = b.parentElement?.clientWidth ?? 0;
-        const left = w > TIP_W ? Math.min(Math.max(TIP_W / 2, t.left), w - TIP_W / 2) : t.left;
-        b.style.transform = `translate(${left - TIP_W / 2}px, calc(${t.top}px - 100% - 2px))`;
+        if (!dock) {
+          const w = b.parentElement?.clientWidth ?? 0;
+          const left = w > TIP_W ? Math.min(Math.max(TIP_W / 2, t.left), w - TIP_W / 2) : t.left;
+          b.style.transform = `translate(${left - TIP_W / 2}px, calc(${t.top}px - 100% - 2px))`;
+        }
         b.style.opacity = "1";
       },
       hide() {
@@ -253,14 +254,27 @@ export function TipOverlay({ api }: { api: { current: TipApi | null } }) {
     return () => {
       api.current = null;
     };
-  }, [api]);
+  }, [api, dock]);
 
+  // Docked (the hero stage): the card sits in the open bay between the two HUD cards and never moves, so it cannot cover their text.
+  // The width is whatever the bay leaves, between 12rem and 17rem. Free-floating (the flat tapes): it follows the mark.
   return (
     <div
       ref={box}
       aria-hidden="true"
-      className={`pointer-events-none absolute left-0 top-0 z-20 rounded-xl p-3 text-sm leading-snug will-change-transform ${GLASS}`}
-      style={{ width: TIP_W, opacity: 0, transition: "transform 90ms ease-out, opacity 90ms ease-out" }}
+      className={`pointer-events-none absolute rounded-xl p-3 text-sm leading-snug ${GLASS} ${dock ? "top-5 z-40" : "left-0 top-0 z-20 will-change-transform"}`}
+      style={
+        dock
+          ? ({
+              // --bay is the open width between the left and right HUD cards (30rem/36vw and 22rem/28vw, 12px air each side)
+              "--bay": "calc(100% - 2 * var(--gutter) - min(30rem, 36vw) - min(22rem, 28vw) - 24px)",
+              left: "calc(var(--gutter) + min(30rem, 36vw) + 12px + max(0px, (var(--bay) - 17rem) / 2))",
+              width: "min(17rem, var(--bay))",
+              opacity: 0,
+              transition: "opacity 120ms ease-out",
+            } as React.CSSProperties)
+          : { width: TIP_W, opacity: 0, transition: "transform 90ms ease-out, opacity 90ms ease-out" }
+      }
     >
       <div className="flex items-baseline justify-between gap-3">
         <b ref={req} className="font-semibold tabular-nums" />
@@ -358,25 +372,45 @@ export function Legend() {
 }
 
 /** Key for the 3D stage: what each kind of slab means. Shape and material carry it as well as colour. */
-export function Legend3D() {
+const SWATCH: Record<"white" | "brick" | "chrome" | "low", { h: number; front: string; side: string; top: string }> = {
+  white: { h: 15, front: "#f4f5f7", side: "#c5cad2", top: "#ffffff" },
+  brick: { h: 7, front: "#b8473a", side: "#8c2d22", top: "#e08a7d" },
+  chrome: { h: 15, front: "#aeb4bd", side: "#7d848f", top: "#f6f7f9" },
+  low: { h: 3, front: "#e4e6ea", side: "#c3c7ce", top: "#ffffff" },
+};
+
+/** One miniature oblique-isometric slab, shaded like the stage: lit front, darker side face, bright cap. Decorative. */
+function Swatch({ kind }: { kind: keyof typeof SWATCH }) {
+  const s = SWATCH[kind];
+  const y = 20 - s.h;
   return (
-    <ul className="m-0 flex list-none flex-wrap gap-x-5 gap-y-1 p-0 text-sm text-ink-2" aria-label="Key to the 3D picture">
-      <li>
-        <i className="mr-2 inline-block h-3.5 w-[5px] rounded-[1px] bg-neutral-200 align-[-2px] shadow-[0_0_0_1px_rgba(10,10,10,0.18)]" />
-        tall white slab: answered
-      </li>
-      <li>
-        <i className="mr-2 inline-block h-[7px] w-[5px] rounded-[1px] bg-bad align-[-1px]" />
-        short brick slab: failed
-      </li>
-      <li>
-        <i className="mr-2 inline-block h-3.5 w-[5px] rounded-[1px] bg-gradient-to-b from-neutral-100 via-neutral-400 to-neutral-200 align-[-2px] shadow-[0_0_0_1px_rgba(10,10,10,0.35)]" />
-        tall chrome slab: answered, but charged a different amount
-      </li>
-      <li>
-        <i className="mr-2 inline-block h-[3px] w-[5px] rounded-[1px] bg-neutral-300 align-[1px]" />
-        low slab: not replayed yet
-      </li>
+    <svg width="18" height="22" viewBox="0 0 18 22" aria-hidden="true" className="shrink-0">
+      <rect x="2" y={y} width="8" height={s.h} fill={s.front} />
+      <polygon points={`10,${y} 14,${y - 3} 14,${20 - 3} 10,20`} fill={s.side} />
+      <polygon points={`2,${y} 10,${y} 14,${y - 3} 6,${y - 3}`} fill={s.top} />
+      <rect x="2" y={y} width="8" height="1" fill="#ffffff" opacity="0.85" />
+    </svg>
+  );
+}
+
+/** Key for the 3D stage: what each kind of slab means. Shape and material carry it as well as colour. One scannable bar of badges. */
+export function Legend3D() {
+  const items: [keyof typeof SWATCH, string, string][] = [
+    ["white", "Tall white slab", "answered"],
+    ["brick", "Short brick slab", "failed"],
+    ["chrome", "Tall chrome slab", "answered, charged a different amount"],
+    ["low", "Low slab", "not replayed yet"],
+  ];
+  return (
+    <ul className="m-0 flex list-none flex-wrap gap-2 p-0 text-[0.8125rem] leading-none" aria-label="Key to the stage picture">
+      {items.map(([k, name, what]) => (
+        <li key={k} className="well inline-flex items-center gap-2 rounded-full py-1.5 pl-2.5 pr-3.5">
+          <Swatch kind={k} />
+          <span>
+            <b className="font-semibold text-ink">{name}</b> <span className="text-ink-2">{what}</span>
+          </span>
+        </li>
+      ))}
     </ul>
   );
 }
