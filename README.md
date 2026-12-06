@@ -8,6 +8,10 @@ Built for Homingo Hackathon Edition 01 (track B3: AI on-call engineer), with **I
 
 **Live showcase:** https://sujith-sakthivel04.github.io/nightwatch/ (GitHub Pages). The same page is [`docs/showcase.html`](docs/showcase.html): one file, works offline. It replays the recorded incident, shows every IncidentBench row, the operator console and a sample postmortem, all from files in this repository.
 
+**Demo video (2 min):** https://youtu.be/sv1BqOhTj2I (synthetic narration, simulated runtime, synthetic data).
+
+**Pitch deck (PDF):** https://drive.google.com/file/d/17pQZS9ifaejQ-kLDqeretZTZlXMipfy5/view?usp=sharing
+
 ## The problem
 
 When checkout breaks after a release, the usual fix is to roll back. But a rollback can bring back an older bug. In our demo shop, rolling back to `v1r` makes every HTTP request return 200 (dashboards go green) while a small share of baskets are charged the wrong amount. Health checks pass. Customers pay the wrong price.
@@ -157,7 +161,7 @@ Then add `--llm` to `incidentbench.compose_main` or `incidentbench.live_main`. M
 | `web/` | source of the interactive showcase page (React, Vite, TypeScript); built with `npm ci && npm run build` in `web/` into one offline HTML file. The built copy is `docs/showcase.html` |
 | `docs/` | `ARCHITECTURE.md` (components, schemas, roles, flow), `THREAT_MODEL.md`, `INCIDENTBENCH.md` (protocol and findings), `H3_FREEZE.md`, `DEMO_SCRIPT.md`, `SUBMISSION_COPY.md`, specs |
 | `scripts/` | `demo.ps1` (one-command console demo); other helper scripts |
-| `.github/workflows/ci.yml` | tests on push and pull request (first run not yet seen) |
+| `.github/workflows/ci.yml` | tests on push and pull request (green on master, run #7) |
 
 ## How this was built
 

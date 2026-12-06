@@ -33,7 +33,8 @@ NightWatch is an on-call assistant that asks one question before anything touche
 **Links:**
 - Repository: https://github.com/sujith-sakthivel04/nightwatch
 - Live showcase (optional deployment): https://sujith-sakthivel04.github.io/nightwatch/
-- Video: `<add the video URL after upload>`
+- Video (YouTube, unlisted): https://youtu.be/sv1BqOhTj2I
+- Pitch deck (PDF on Drive): https://drive.google.com/file/d/17pQZS9ifaejQ-kLDqeretZTZlXMipfy5/view?usp=sharing
 - Run it yourself: `README.md`, "Demo in one command" (Windows, Docker, Python 3.12+)
 
 **Notes for readers:** the runtime behind the Execute button is simulated. All data is synthetic. Claude (Anthropic) was used as a coding assistant; the author reviewed, ran and committed the work (README, "How this was built"). The Tree page is a hub only: nothing in the product depends on it, and the same links are in the repository.
