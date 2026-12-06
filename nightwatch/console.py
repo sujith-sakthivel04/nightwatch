@@ -35,7 +35,7 @@ from .replay.sqlio import Sql, lit
 
 STATIC = Path(__file__).with_name("console_static")
 MAX_BODY = 4096
-CSP = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 HEADERS = {"Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store"}
 INC_RE = re.compile(r"^[0-9a-fA-F-]{36}$")
 
@@ -93,9 +93,10 @@ def create_app(sql: Sql, *, token: str | None, operator: str, scope: str | None 
 
     async def asset(request: Request) -> Response:
         name = request.path_params["name"]
-        if name not in {"console.js", "console.css"}:
+        types = {"console.js": "text/javascript", "console.css": "text/css", "favicon.svg": "image/svg+xml"}
+        if name not in types:
             return err("not found", 404)
-        return Response((STATIC / name).read_text(encoding="utf-8"), media_type="text/javascript" if name.endswith(".js") else "text/css", headers=HEADERS)
+        return Response((STATIC / name).read_text(encoding="utf-8"), media_type=types[name], headers=HEADERS)
 
     async def config(request: Request) -> Response:
         return js({"mutations_enabled": bool(token), "execute_enabled": executor is not None,

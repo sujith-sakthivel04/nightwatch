@@ -32,6 +32,16 @@ def test_page_script_never_builds_html_from_server_text():
     assert "<script>" not in html and "onclick" not in html                       # no inline script: the CSP forbids it
 
 
+def test_tab_icon_is_the_consoles_own_file_and_the_csp_allows_nothing_wider():
+    """Runs without a database: the icon is a static, script-free SVG, linked from the page, and the CSP lets the page load images only from itself."""
+    static = ROOT / "nightwatch" / "console_static"
+    svg = (static / "favicon.svg").read_text()
+    assert svg.lstrip().startswith("<svg") and "<script" not in svg and "href" not in svg and "http://" not in svg.replace("http://www.w3.org/2000/svg", "")
+    assert 'href="/static/favicon.svg"' in (static / "index.html").read_text()
+    assert "img-src 'self'" in console.CSP and "default-src 'none'" in console.CSP
+    assert "http:" not in console.CSP and "https:" not in console.CSP and "data:" not in console.CSP and "*" not in console.CSP
+
+
 pytestmark_pg = pytest.mark.skipif(not AVAILABLE, reason="PostgreSQL server binaries not installed")
 
 
@@ -92,6 +102,7 @@ def test_reads_page_list_detail_postmortem_and_headers(env):
     st, html, h = s.call("GET", "/", raw=True)
     assert st == 200 and "NightWatch" in html and "default-src 'none'" in h["content-security-policy"] and h["x-content-type-options"] == "nosniff"
     assert s.call("GET", "/static/console.js", raw=True)[0] == 200
+    assert s.call("GET", "/static/favicon.svg", raw=True)[0] == 200 and "img-src 'self'" in h["content-security-policy"]
     assert s.call("GET", "/static/..%2Fconsole.py", raw=True)[0] == 404 and s.call("GET", "/static/secrets.txt", raw=True)[0] == 404
     st, rows, _ = s.call("GET", "/api/incidents")
     assert st == 200 and rows[0]["id"] == env["inc"] and rows[0]["decision"] == "VERIFIED_REPLAY"
