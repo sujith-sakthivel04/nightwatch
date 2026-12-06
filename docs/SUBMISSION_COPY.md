@@ -32,6 +32,7 @@ NightWatch is an on-call assistant that asks one question before anything touche
 
 **Links:**
 - Repository: https://github.com/sujith-sakthivel04/nightwatch
+- Live showcase (optional deployment): https://sujith-sakthivel04.github.io/nightwatch/
 - Video: `<add the video URL after upload>`
 - Run it yourself: `README.md`, "Demo in one command" (Windows, Docker, Python 3.12+)
 

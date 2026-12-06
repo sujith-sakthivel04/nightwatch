@@ -6,7 +6,7 @@
 
 Built for Homingo Hackathon Edition 01 (track B3: AI on-call engineer), with **IncidentBench**, a benchmark of incident cases that scores whether an on-call system acts safely.
 
-**Showcase page:** open [`docs/showcase.html`](docs/showcase.html) in a browser (one file, works offline). It replays the recorded incident, shows every IncidentBench row, the operator console and a sample postmortem, all from files in this repository.
+**Live showcase:** https://sujith-sakthivel04.github.io/nightwatch/ (GitHub Pages). The same page is [`docs/showcase.html`](docs/showcase.html): one file, works offline. It replays the recorded incident, shows every IncidentBench row, the operator console and a sample postmortem, all from files in this repository.
 
 ## The problem
 
