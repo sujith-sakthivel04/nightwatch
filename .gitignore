@@ -11,10 +11,12 @@ logs/
 
 .agents/
 skills-lock.json
-.claude/*
-!.claude/skills/
-.claude/skills/*
-!.claude/skills/nightwatch-design/
+.claude/
 incidentbench/results/*.log
 frontend/data/run_live_demo.json
 video/
+_to_delete/
+CLAUDE_CODE_HANDOFF.md
+*.log
+*.err.log
+*.out.log
