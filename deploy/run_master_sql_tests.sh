@@ -4,7 +4,12 @@ set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 PGBIN="$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)"
 [ -n "$PGBIN" ] || { echo "no PostgreSQL server binaries found"; exit 2; }
-if [ "$(id -u)" = "0" ]; then exec runuser -u postgres -- bash "$0" "$@"; fi
+if [ "$(id -u)" = "0" ]; then
+  # postgres cannot traverse a private home directory (e.g. /home/runner), so run from a world-readable copy of what the script needs.
+  STAGE="$(mktemp -d)"; cp -r "$REPO/deploy" "$REPO/db" "$STAGE/"; chmod -R a+rX "$STAGE"
+  rc=0; runuser -u postgres -- bash "$STAGE/deploy/run_master_sql_tests.sh" "$@" || rc=$?
+  rm -rf "$STAGE"; exit $rc
+fi
 TMP="$(mktemp -d)"; PORT="${NW_TEST_PGPORT:-54330}"
 cleanup() { "$PGBIN/pg_ctl" -D "$TMP/data" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$TMP"; }
 trap cleanup EXIT

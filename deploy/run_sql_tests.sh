@@ -5,7 +5,10 @@ set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 PGBIN="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)"
 if [ "$(id -u)" = "0" ]; then
-  exec runuser -u postgres -- bash "$0" "$@"
+  # postgres cannot traverse a private home directory (e.g. /home/runner), so run from a world-readable copy of what the script needs.
+  STAGE="$(mktemp -d)"; cp -r "$REPO/deploy" "$REPO/db" "$STAGE/"; chmod -R a+rX "$STAGE"
+  rc=0; runuser -u postgres -- bash "$STAGE/deploy/run_sql_tests.sh" "$@" || rc=$?
+  rm -rf "$STAGE"; exit $rc
 fi
 TMP="$(mktemp -d)"; PORT="${NW_TEST_PGPORT:-54329}"
 cleanup() { "$PGBIN/pg_ctl" -D "$TMP/data" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$TMP"; }
@@ -18,7 +21,7 @@ PSQL=("$PGBIN/psql" -h "$TMP" -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -q)
 "${PSQL[@]}" -d nw_test -f "${NW_MIGRATION:-$REPO/db/migrations/001_init.sql}"
 "${PSQL[@]}" -d nw_test -o /dev/null -f "$REPO/db/tests/invariants.sql"
 # Least-privilege phase: apply the same grants the compose stack applies, then test them.
-POSTGRES_USER=postgres POSTGRES_DB=nw_test PGHOST="$TMP" PGPORT="$PORT" "$REPO/deploy/99_grants.sh"
+POSTGRES_USER=postgres POSTGRES_DB=nw_test PGHOST="$TMP" PGPORT="$PORT" bash "$REPO/deploy/99_grants.sh"
 "${PSQL[@]}" -d nw_test -o /dev/null -f "$REPO/db/tests/privileges.sql"
 # Role-level settings only apply to real logins, so test those with real connections as nw_probe.
 PROBE=("$PGBIN/psql" -h "$TMP" -p "$PORT" -U nw_probe -d nw_test -At -q)
